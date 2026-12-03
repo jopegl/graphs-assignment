@@ -5,3 +5,6 @@ relatorio/*.aux
 relatorio/*.log
 relatorio/*.out
 relatorio/*.toc
+*.pdf
+.clangd
+compiler_flags.txt
