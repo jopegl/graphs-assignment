@@ -12,6 +12,8 @@ class Aleatorio {
 
     int sortearInteiro(int min, int max);
 
+    double sortearDecimal(double min, double max);
+
   private:
     std::mt19937 gerador;
 };

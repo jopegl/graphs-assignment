@@ -17,28 +17,25 @@ struct ResultadoReativo {
 };
 
 class GulosoReativo {
+public:
+    static ResultadoReativo executar(
+        const Grafo &g,
+        const Problema &problema,
+        const std::vector<double> &alfas,
+        int numIter,
+        int tamBloco,
+        Aleatorio &rng);
 
-    private:
-    static int sortearAlfa(std::vector<double> probabilidades, Aleatorio &rng);
+private:
+    static int sortearAlfa(
+        const std::vector<double> &probabilidades,
+        Aleatorio &rng);
+
     static void atualizarProbabilidades(
         std::vector<double> &probabilidades,
         const std::vector<double> &somaValores,
         const std::vector<int> &vezesUsado,
-        int melhorValor,
-        bool maximizacao
-    );
-
-
-    public: 
-    static ResultadoReativo executar(
-        Grafo &g,
-        Problema &problema, 
-        std::vector<double> alfas,
-        int numIter,
-        int tamBloco,
-        Aleatorio &rng
-    );
-
+        int melhorValor);
 };
 
 #endif 
