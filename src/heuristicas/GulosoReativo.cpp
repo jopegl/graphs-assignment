@@ -58,7 +58,7 @@ ResultadoReativo GulosoReativo::executar(const Grafo &g, const Problema &problem
 }
 
 int GulosoReativo::sortearAlfa(const vector<double> &probabilidades, Aleatorio &rng) {
-    double r = rng.sortearDecimal(0.0, 1.0);
+    double r = rng.sortearIndicePonderado(probabilidades);
 
     double acumulado = 0.0;
 
