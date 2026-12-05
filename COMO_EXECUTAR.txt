@@ -1,0 +1,31 @@
+Como compilar e executar no Linux
+
+Use make e um g++ com suporte a C++17. Na raiz do repositório, rode:
+
+    make
+    make testes
+
+Com o leitor, o verificador e as três heurísticas integrados, use:
+
+    ./bin/arvore -i instancias/pequenas/p01.txt -a guloso
+    ./bin/arvore -i instancias/pequenas/p01.txt -a randomizado -alfa 0.2 -it 30 -s 12345
+    ./bin/arvore -i instancias/pequenas/p01.txt -a reativo -alfas 0.1,0.2,0.3 -it 300 -b 30
+
+Informe a instância com -i e o algoritmo com -a. Use aspas em caminhos
+com espaços. No randomizado, informe um alfa entre 0 e 1 e pelo menos
+30 iterações. No reativo, use ponto decimal e separe os alfas por
+vírgulas. Informe pelo menos 300 iterações e um bloco entre 30 e 50.
+
+Use -s para repetir uma semente impressa pelo programa. A semente é um
+inteiro de 0 a 4294967295. Se omitir -s, o programa gera o valor a
+partir da data e hora. Use -o para escolher a pasta de saída. O padrão
+é resultados/.
+
+Após a integração, consulte execucoes.csv na pasta de saída para ver
+os dados registrados por execução. Copie o conteúdo de um arquivo de
+solução para o CS Academy Graph Editor.
+
+Enquanto a integração estiver pendente, os comandos validam os
+argumentos, imprimem a semente e encerram com código 1. Argumentos
+inválidos encerram com código 2. Nesses casos, nenhuma execução é
+gravada no CSV.
