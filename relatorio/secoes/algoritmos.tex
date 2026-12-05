@@ -1,1 +1,22 @@
 % Seção: algoritmos
+\section{Implementação da infraestrutura e da LRC}
+
+A linha de comando valida a presença do caminho da instância, a opção
+de algoritmo e os parâmetros exigidos pela opção escolhida. A execução usa a semente
+informada ou um valor obtido do relógio. O programa imprime a semente
+para permitir a repetição da sequência de sorteios. Os sorteios
+uniformes e ponderados usam o estado do mesmo gerador.
+
+A lista restrita de candidatos usa as notas calculadas pelo
+construtivo. Sejam \(m\) a melhor nota e \(p\) a pior nota entre os
+candidatos. O limite é \((1-\alpha)m + \alpha p\). Na maximização,
+entram as notas maiores ou iguais ao limite. Na minimização, entram
+as notas menores ou iguais. Com \(\alpha = 0\), o primeiro candidato
+empatado na melhor nota é escolhido. Para \(\alpha > 0\), os
+candidatos da lista restrita têm a mesma chance de ser sorteados.
+
+O cronômetro usa um relógio monotônico e mede a duração em segundos.
+O registro CSV reserva uma linha para cada execução, com a semente,
+o tempo, os valores das soluções e a viabilidade informada pelo
+verificador. O exportador escreve os extremos de cada aresta em uma
+linha para visualização no CS Academy Graph Editor.
