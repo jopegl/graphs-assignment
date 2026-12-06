@@ -9,16 +9,18 @@
 #include "grafo/Grafo.h"
 #include "solucao/Arvore.h"
 #include "util/Aleatorio.h"
+#include "heuristicas/ListaCandidatos.h"
 
-class ProblemaMaxFolhas : public Problema {
+class ProblemaMaxFolhas : public Problema
+{
 public:
-    int avaliar(const Arvore& t) const override;
+    int avaliar(const Arvore &t) const override;
 
     bool melhor(int a, int b) const override;
 
-    Arvore construir(const Grafo& g, double alfa, Aleatorio& rng) const override;
+    Arvore construir(const Grafo &g, double alfa, Aleatorio &rng) const override;
 
     std::string nome() const override;
 };
 
-#endif 
+#endif
