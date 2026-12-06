@@ -13,13 +13,10 @@ class Problema {
 public:
     virtual ~Problema() = default;
 
-    // Tema A: número de folhas | Tema B: número de vértices de ramificação
     virtual int avaliar(const Arvore& t) const = 0;
 
-    // Tema A: a > b (maximização) | Tema B: a < b (minimização)
     virtual bool melhor(int a, int b) const = 0;
 
-    // Construtivo. alfa = 0 -> guloso puro.
     virtual Arvore construir(const Grafo& g, double alfa, Aleatorio& rng) const = 0;
 
     virtual std::string nome() const = 0;

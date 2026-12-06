@@ -13,6 +13,8 @@ class Aleatorio {
     std::size_t sortearIndice(std::size_t quantidade);
     std::size_t sortearIndicePonderado(const std::vector<double>& pesos);
 
+    double sortearDecimal(double min, double max);
+
   private:
     std::mt19937 gerador;
 };

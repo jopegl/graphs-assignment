@@ -5,6 +5,8 @@
 #include <random>
 #include <stdexcept>
 
+using namespace std;
+
 Aleatorio::Aleatorio(std::uint32_t semente) { gerador.seed(semente); }
 
 int Aleatorio::sortearInteiro(int min, int max) {

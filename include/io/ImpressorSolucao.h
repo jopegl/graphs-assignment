@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+// Responsável: P3
 class ImpressorSolucao {
   public:
     static void escrever(std::ostream& saida, int numVertices,
