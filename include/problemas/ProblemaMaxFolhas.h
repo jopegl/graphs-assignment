@@ -21,6 +21,13 @@ public:
     Arvore construir(const Grafo &g, double alfa, Aleatorio &rng) const override;
 
     std::string nome() const override;
+
+private:
+    static void marcar(int u, const Grafo &g, std::vector<bool> &usos,
+                       std::vector<int> &fora, int &cobertos);
+
+    static void expandir(int v, const Grafo &g, Arvore &a, std::vector<bool> &usos,
+                         std::vector<int> &fora, int &cobertos);
 };
 
 #endif

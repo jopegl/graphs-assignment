@@ -1,60 +1,95 @@
 #include "problemas/ProblemaMaxFolhas.h"
+#include "heuristicas/ListaCandidatos.h"
+
+#include <stdexcept>
+#include <vector>
 
 using namespace std;
+
+string ProblemaMaxFolhas::nome() const
+{
+    return "MaxFolhas";
+}
+
+bool ProblemaMaxFolhas::melhor(int a, int b) const
+{
+    return a > b;
+}
+
+int ProblemaMaxFolhas::avaliar(const Arvore &t) const
+{
+    int folhas = 0;
+    for (int v = 0; v < t.getNumVertices(); v++)
+    {
+        if (t.getGrauVertice(v) == 1)
+            folhas++;
+    }
+    return folhas;
+}
+
+void ProblemaMaxFolhas::marcar(int u, const Grafo &g, vector<bool> &usos,
+                               vector<int> &fora, int &cobertos)
+{
+    usos[u] = true;
+    cobertos++;
+    for (Node *p = g.getVizinhos(u); p != nullptr; p = p->proximo)
+        fora[p->vertice]--;
+}
+
+void ProblemaMaxFolhas::expandir(int v, const Grafo &g, Arvore &a, vector<bool> &usos,
+                                 vector<int> &fora, int &cobertos)
+{
+    for (Node *p = g.getVizinhos(v); p != nullptr; p = p->proximo)
+    {
+        int u = p->vertice;
+        if (!usos[u])
+        {
+            a.adicionarAresta(v, u);
+            marcar(u, g, usos, fora, cobertos);
+        }
+    }
+}
 
 Arvore ProblemaMaxFolhas::construir(const Grafo &g, double alfa, Aleatorio &rng) const
 {
     int n = g.getNumVertices();
+    Arvore a(n);
+    if (n <= 1)
+        return a;
 
-    Arvore a = Arvore(n);
+    vector<bool> usos(n, false); // quem já está na árvore
+    vector<int> fora(n);         // fora[v] = vizinhos de v ainda fora da árvore
+    for (int v = 0; v < n; v++)
+        fora[v] = g.grau(v);
+    int cobertos = 0; // quantos vértices já estão na árvore
 
-    vector<bool> usos(n, false);
-
+    // raiz escolhida ponderada pelo grau
     vector<double> notasParaRaiz(n);
-
-    for (int i = 0; i < n; i++)
-    {
-        notasParaRaiz[i] = g.grau(i);
-    }
-
+    for (int v = 0; v < n; v++)
+        notasParaRaiz[v] = g.grau(v);
     int raiz = (int)*ListaCandidatos::sortear(notasParaRaiz, alfa, SentidoNota::Maximizar, rng);
 
-    usos[raiz] = true;
+    marcar(raiz, g, usos, fora, cobertos);
+    expandir(raiz, g, a, usos, fora, cobertos);
 
-    vector<double> folhas(notasParaRaiz);
-
-    while (a.getNumArestas() < n - 1)
+    // escolhe podnerado por vizinhos nao visitados os vertices
+    while (cobertos < n)
     {
-        Node *vizinho = g.getVizinhos(raiz);
-
-        while (vizinho != nullptr)
+        vector<int> candidatos;
+        vector<double> notas;
+        for (int v = 0; v < n; v++)
         {
-            if (!usos[vizinho->vertice] && folhas[vizinho->vertice] > 0)
+            if (usos[v] && fora[v] > 0)
             {
-                a.adicionarAresta(raiz, vizinho->vertice);
-                usos[vizinho->vertice] = true;
-                folhas[vizinho->vertice]--;
-            }
-            vizinho = vizinho->proximo;
-        }
-
-        folhas[raiz] = 0;
-
-        for (int i = 0; i < folhas.size(); i++)
-        {
-            for (int j = i + 1; j < folhas.size(); j++)
-            {
-                if (g.existeAresta(i, j) && folhas[i] != 0 && folhas[j] != 0)
-                {
-                    if (folhas[i] > 0)
-                        folhas[i]--;
-                    if (folhas[j] > 0)
-                        folhas[j]--;
-                }
+                candidatos.push_back(v);
+                notas.push_back(fora[v]);
             }
         }
+        if (candidatos.empty())
+            throw runtime_error("Grafo desconexo: nao existe arvore geradora");
 
-        raiz = (int)*ListaCandidatos::sortear(folhas, alfa, SentidoNota::Maximizar, rng);
+        size_t pos = *ListaCandidatos::sortear(notas, alfa, SentidoNota::Maximizar, rng);
+        expandir(candidatos[pos], g, a, usos, fora, cobertos);
     }
 
     return a;
