@@ -19,37 +19,43 @@ Arvore ProblemaMaxFolhas::construir(const Grafo &g, double alfa, Aleatorio &rng)
 
     int raiz = (int)*ListaCandidatos::sortear(notasParaRaiz, alfa, SentidoNota::Maximizar, rng);
 
-    int nosPreenchidos = 0;
     usos[raiz] = true;
 
-    vector<int> folhas(n);
+    vector<double> folhas(notasParaRaiz);
 
-    while (nosPreenchidos < n)
+    while (a.getNumArestas() < n - 1)
     {
-        nosPreenchidos += 1;
         Node *vizinho = g.getVizinhos(raiz);
 
         while (vizinho != nullptr)
         {
-            folhas.push_back(vizinho->vertice);
-            usos[vizinho->vertice];
-            nosPreenchidos++;
-            notasParaRaiz[vizinho->vertice]--;
+            if (!usos[vizinho->vertice] && folhas[vizinho->vertice] > 0)
+            {
+                a.adicionarAresta(raiz, vizinho->vertice);
+                usos[vizinho->vertice] = true;
+                folhas[vizinho->vertice]--;
+            }
             vizinho = vizinho->proximo;
         }
+
+        folhas[raiz] = 0;
 
         for (int i = 0; i < folhas.size(); i++)
         {
             for (int j = i + 1; j < folhas.size(); j++)
             {
-                if (g.existeAresta(i, j))
+                if (g.existeAresta(i, j) && folhas[i] != 0 && folhas[j] != 0)
                 {
-                    notasParaRaiz[i]--;
-                    notasParaRaiz[j]--;
+                    if (folhas[i] > 0)
+                        folhas[i]--;
+                    if (folhas[j] > 0)
+                        folhas[j]--;
                 }
             }
         }
 
-        raiz = (int)*ListaCandidatos::sortear(notasParaRaiz, alfa, SentidoNota::Maximizar, rng);
+        raiz = (int)*ListaCandidatos::sortear(folhas, alfa, SentidoNota::Maximizar, rng);
     }
+
+    return a;
 }
