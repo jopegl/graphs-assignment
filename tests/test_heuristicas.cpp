@@ -1,6 +1,7 @@
 // Responsável: P1, P2, P4
 #include <iostream>
 #include "grafo/Grafo.h"
+#include "heuristicas/Guloso.h"
 #include "heuristicas/GulosoRandomizado.h"
 #include "heuristicas/GulosoReativo.h"
 #include "heuristicas/Problema.h"
@@ -47,6 +48,21 @@ int main()
 {
     Grafo g(3);
     Aleatorio rng(12345);
+
+    //-------------------- TESTES PARA O GULOSO -------------------------------------------------
+
+    // 1. Execucao deterministica com e sem rng
+    {
+        ProblemaInventado prob({4, 7}, true);
+        auto resComRng = Guloso::executar(g, prob, rng);
+        assert(resComRng.valor == 4);
+        assert(resComRng.solucao.getNumVertices() == 4);
+
+        ProblemaInventado probSemRng({4, 7}, true);
+        auto resSemRng = Guloso::executar(g, probSemRng);
+        assert(resSemRng.valor == 4);
+        assert(resSemRng.solucao.getNumVertices() == 4);
+    }
 
     //-------------------- TESTES PARA O RANDOMIZADO --------------------------------------------
 
