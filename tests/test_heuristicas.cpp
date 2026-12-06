@@ -2,10 +2,12 @@
 #include <iostream>
 #include "grafo/Grafo.h"
 #include "heuristicas/GulosoRandomizado.h"
+#include "heuristicas/GulosoReativo.h"
 #include "heuristicas/Problema.h"
 #include "solucao/Arvore.h"
 #include "util/Aleatorio.h"
 
+#include <algorithm>
 #include <cassert>
 #include <stdexcept>
 #include <string>
@@ -92,6 +94,84 @@ int main()
         }
         assert(rejeitouAlfa);
     }
+
+    //-------------------- TESTES PARA O REATIVO --------------------------------------------
+    const std::vector<double> alfas = {0.1, 0.2, 0.3};
+
+    // 4. Maximizacao: sequencia {2, 5, 2} -> melhor = 5, media = 3.0
+    {
+        ProblemaInventado prob({2, 5, 2}, true);
+        auto res = GulosoReativo::executar(g, prob, alfas, 3, 3, rng);
+        assert(res.melhorValor == 5);
+        assert(res.melhorSolucao.getNumVertices() == 5);
+        assert(std::abs(res.mediaValor - 3.0) < 1e-9);
+    }
+
+    // 5. Minimizacao: sequencia {4, 1, 7} -> melhor = 1, media = 4.0
+    //    (a melhor solucao vem do problema.melhor; a atualizacao das probabilidades
+    //     assume maximizacao, mas isso nao muda melhor nem media)
+    {
+        ProblemaInventado prob({4, 1, 7}, false);
+        auto res = GulosoReativo::executar(g, prob, alfas, 3, 3, rng);
+        assert(res.melhorValor == 1);
+        assert(std::abs(res.mediaValor - 4.0) < 1e-9);
+    }
+
+    // 6. O melhorAlfa tem que ser um dos alfas da lista
+    {
+        ProblemaInventado prob({2, 5, 2}, true);
+        auto res = GulosoReativo::executar(g, prob, alfas, 3, 3, rng);
+        assert(std::find(alfas.begin(), alfas.end(), res.melhorAlfa) != alfas.end());
+    }
+
+    // 7. Execucao completa (300 iteracoes, blocos de 30): passa por 10 atualizacoes
+    //    de probabilidade. Sequencia {3, 8, 5} -> melhor = 8, media = 16/3
+    {
+        ProblemaInventado prob({3, 8, 5}, true);
+        auto res = GulosoReativo::executar(g, prob, alfas, 300, 30, rng);
+        assert(res.melhorValor == 8);
+        assert(std::abs(res.mediaValor - 16.0 / 3.0) < 1e-9);
+        assert(std::find(alfas.begin(), alfas.end(), res.melhorAlfa) != alfas.end());
+    }
+
+    // 8. Mesma semente -> mesmo resultado (reprodutibilidade)
+    {
+        ProblemaInventado prob1({3, 8, 5}, true);
+        ProblemaInventado prob2({3, 8, 5}, true);
+        Aleatorio rng1(42);
+        Aleatorio rng2(42);
+        auto res1 = GulosoReativo::executar(g, prob1, alfas, 300, 30, rng1);
+        auto res2 = GulosoReativo::executar(g, prob2, alfas, 300, 30, rng2);
+        assert(res1.melhorValor == res2.melhorValor);
+        assert(res1.melhorAlfa == res2.melhorAlfa);
+        assert(std::abs(res1.mediaValor - res2.mediaValor) < 1e-9);
+    }
+
+    // 9. Validacao de parametros invalidos
+    {
+        ProblemaInventado prob({3}, true);
+
+        auto rejeita = [&](const std::vector<double> &a, int it, int bloco)
+        {
+            try
+            {
+                GulosoReativo::executar(g, prob, a, it, bloco, rng);
+            }
+            catch (const std::invalid_argument &)
+            {
+                return true;
+            }
+            return false;
+        };
+
+        assert(rejeita({}, 300, 30));          // lista de alfas vazia
+        assert(rejeita({0.1, 1.2}, 300, 30));  // alfa > 1
+        assert(rejeita({-0.1, 0.2}, 300, 30)); // alfa < 0
+        assert(rejeita(alfas, 0, 30));         // iteracoes <= 0
+        assert(rejeita(alfas, 300, 0));        // bloco <= 0
+    }
+
+    std::cout << "test_heuristicas: todos os testes passaram\n";
 
     return 0;
 }
