@@ -1,1 +1,53 @@
 % Seção: uso_ia
+% Codificação e idioma
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+
+% Tipografia e formatação
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+
+% Matemática
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+
+% Formatação de código-fonte
+\usepackage{xcolor}
+\usepackage{listings}
+
+% Links e referências
+\usepackage{hyperref}
+
+% Configuração dos links
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    pdftitle={Verificação e Auditoria de Soluções},
+    pdfauthor={}
+}
+
+% Configuração do espaçamento
+\onehalfspacing
+
+% Configuração do ambiente de código
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=none,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b
+}
+
+
+\section{Declaração de Uso de Inteligência Artificial}
+\label{sec:uso-inteligencia-artificial}
+
+Durante o desenvolvimento dos módulos \texttt{Arvore}, \texttt{Verificador} e \texttt{GulosoRandomizado}, 
+utilizei o Gemini como ferramenta de apoio para compreender conceitos, revisar e depurar o código, e organizar da documentação relacionada aos modulos relacionados.

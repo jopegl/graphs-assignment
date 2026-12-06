@@ -6,11 +6,22 @@ ResultadoVerificacao Verificador::verificar(const Grafo &g, const Arvore &t, int
 
     // Arvore Valida?:
     // 1. NumArestas = |V| - 1?
-    if (t.getNumArestas() != t.getNumVertices() - 1)
-        return {false, 0, "Não cumpri os requisitos minimos de uma arvores (vertices-1 arestas)"};
+    if (t.getNumArestas() != g.getNumVertices() - 1 || t.getNumVertices() == 0)
+        return {false, 0, "Não cumpri os requisitos minimos de uma arvore (vertices-1 arestas)"};
 
-    // 2. TODO: validar numVertices e existencia das arestas em G
-    (void)g;
+    // 2. validar numVertices e existencia das arestas em G
+    if (t.getNumVertices() != g.getNumVertices())
+    {
+        return {false, 0, "Não cumpri os requisitos minimos de uma arvore geradora (conter todos os vertices do Grafo G)"};
+    }
+
+    for (const Aresta &a : t.getArestas())
+    {
+        if (!g.existeAresta(a.u, a.v))
+        {
+            return {false, 0, "Não cumpri os requisitos minimos de uma arvore geradora (Todas as arestas da Arvore devem estar presentes no Grafo)"};
+        }
+    }
 
     // 3. Arvore não possui laços
     bool temLaco = verificaLacos(t.getArestas());
