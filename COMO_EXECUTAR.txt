@@ -5,27 +5,64 @@ Use make e um g++ com suporte a C++17. Na raiz do repositório, rode:
     make
     make testes
 
-Com o leitor, o verificador e as três heurísticas integrados, use:
+O primeiro gera o executável bin/arvore. O segundo compila e roda os
+testes automatizados.
+
+Exemplos de execução:
 
     ./bin/arvore -i instancias/pequenas/p01.txt -a guloso
-    ./bin/arvore -i instancias/pequenas/p01.txt -a randomizado -alfa 0.2 -it 30 -s 12345
-    ./bin/arvore -i instancias/pequenas/p01.txt -a reativo -alfas 0.1,0.2,0.3 -it 300 -b 30
+    ./bin/arvore -i instancias/pequenas/p01.txt -a randomizado -alfa 0.05 -it 30 -s 12345
+    ./bin/arvore -i instancias/pequenas/p01.txt -a reativo -alfas 0.02,0.05,0.1 -it 300 -b 30
+    ./bin/arvore -i instancias/pequenas/p01.txt -a reativo -alfas 0.02,0.05,0.1 -it 300 -b 30 -delta 2
 
-Informe a instância com -i e o algoritmo com -a. Use aspas em caminhos
-com espaços. No randomizado, informe um alfa entre 0 e 1 e pelo menos
-30 iterações. No reativo, use ponto decimal e separe os alfas por
-vírgulas. Informe pelo menos 300 iterações e um bloco entre 30 e 50.
+Opções:
 
-Use -s para repetir uma semente impressa pelo programa. A semente é um
-inteiro de 0 a 4294967295. Se omitir -s, o programa gera o valor a
-partir da data e hora. Use -o para escolher a pasta de saída. O padrão
-é resultados/.
+    -i      arquivo da instância (obrigatório)
+    -a      algoritmo: guloso, randomizado ou reativo (obrigatório)
+    -alfa   alfa do randomizado, entre 0 e 1
+    -alfas  alfas do reativo, entre 0 e 1, separados por vírgula
+    -it     número de iterações (pelo menos 30 no randomizado e 300 no reativo)
+    -b      tamanho do bloco do reativo, entre 30 e 50
+    -delta  expoente da atualização das probabilidades do reativo
+            (opcional, maior ou igual a 1, padrão 1)
+    -s      semente (opcional, inteiro de 0 a 4294967295)
+    -o      pasta de saída (opcional, padrão resultados/)
 
-Após a integração, consulte execucoes.csv na pasta de saída para ver
-os dados registrados por execução. Copie o conteúdo de um arquivo de
-solução para o CS Academy Graph Editor.
+Use ponto decimal nos valores de alfa e delta e aspas em caminhos com
+espaços. O guloso não aceita -alfa, -alfas, -it, -b nem -delta.
 
-Enquanto a integração estiver pendente, os comandos validam os
-argumentos, imprimem a semente e encerram com código 1. Argumentos
-inválidos encerram com código 2. Nesses casos, nenhuma execução é
-gravada no CSV.
+A lista restrita de candidatos segue os slides da disciplina: os
+candidatos são ordenados pelo critério guloso e a LRC é formada pelos
+k = max{1, ceil(alfa * |LC|)} primeiros. No reativo, a nota de cada
+alfa é q_i = (M_i / F(S*))^delta.
+
+Se omitir -s, o programa gera a semente a partir da data e hora. A
+semente usada é sempre impressa, e basta passá-la com -s para repetir
+a mesma execução.
+
+Cada execução imprime um resumo na tela, acrescenta uma linha em
+execucoes.csv na pasta de saída e salva a árvore em solucoes/. Para
+visualizar uma solução, copie o conteúdo do arquivo para o CS Academy
+Graph Editor (https://csacademy.com/app/graph_editor/).
+
+Códigos de saída: 0 em caso de sucesso, 1 em erro geral (por exemplo,
+instância não encontrada), 2 em argumento inválido e 3 se a solução for
+reprovada pelo verificador.
+
+Experimentos e tabelas
+
+    scripts/rodar_experimentos.sh
+    python3 scripts/consolidar.py
+
+O primeiro roda o guloso, o randomizado (um para cada alfa) e o reativo
+em todas as instâncias do conjunto padrão, com as sementes 1 a 10, e
+gera resultados/execucoes.csv. Os alfas e os demais parâmetros ficam no
+começo do script. Também é possível passar só algumas instâncias:
+
+    scripts/rodar_experimentos.sh instancias/literatura/casos/Existing_Instances/V0030_d10.txt
+
+O segundo lê resultados/execucoes.csv e instancias/literatura/referencia.csv
+(coluna Max das Tabelas S1 e S2 do material suplementar do artigo de
+referência) e gera em resultados/tabelas/ os valores obtidos, os desvios
+percentuais em relação à literatura, os tempos médios e as linhas das
+tabelas em LaTeX. Ele usa apenas a biblioteca padrão do Python 3.
