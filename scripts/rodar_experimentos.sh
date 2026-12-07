@@ -16,7 +16,7 @@ BIN=./bin/arvore
 CASOS=instancias/literatura/casos
 SAIDA=resultados
 
-ALFAS=(0.1 0.2 0.5)               # trocar pelos 3 α escolhidos pelo grupo
+ALFAS=(0.02 0.05 0.1)            # trocar pelos 3 α escolhidos pelo grupo
 SEMENTES=(1 2 3 4 5 6 7 8 9 10)     # 10 sementes diferentes e fixas: dá pra repetir tudo
 IT_RANDOMIZADO=30                   # mínimo da especificação
 IT_REATIVO=300                      # mínimo da especificação
