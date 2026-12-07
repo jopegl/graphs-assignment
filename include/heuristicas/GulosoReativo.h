@@ -8,15 +8,16 @@
 #include "heuristicas/Problema.h"
 #include "util/Aleatorio.h"
 
-
-struct ResultadoReativo {
+struct ResultadoReativo
+{
     Arvore melhorSolucao;
     int melhorValor = 0;
     double mediaValor = 0;
     double melhorAlfa = 0;
 };
 
-class GulosoReativo {
+class GulosoReativo
+{
 public:
     static ResultadoReativo executar(
         const Grafo &g,
@@ -24,6 +25,7 @@ public:
         const std::vector<double> &alfas,
         int numIter,
         int tamBloco,
+        double delta,
         Aleatorio &rng);
 
 private:
@@ -35,7 +37,8 @@ private:
         std::vector<double> &probabilidades,
         const std::vector<double> &somaValores,
         const std::vector<int> &vezesUsado,
-        int melhorValor);
+        int melhorValor,
+        double delta);
 };
 
-#endif 
+#endif

@@ -67,7 +67,8 @@ int main(int argc, char *argv[])
         case Algoritmo::Reativo:
         {
             auto r = GulosoReativo::executar(g, problema, parametros.alfas,
-                                             parametros.iteracoes, parametros.tamBloco, rng);
+                                             parametros.iteracoes, parametros.tamBloco,
+                                             parametros.delta, rng);
             melhorArvore = r.melhorSolucao;
             melhorValor = r.melhorValor;
             mediaValor = r.mediaValor;

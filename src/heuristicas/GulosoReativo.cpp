@@ -1,26 +1,19 @@
 #include "heuristicas/GulosoReativo.h"
+#include <cmath>
 #include <stdexcept>
 
 using namespace std;
 
-ResultadoReativo GulosoReativo::executar(const Grafo &g, const Problema &problema, const vector<double> &alfas, int numIter, int tamBloco, Aleatorio &rng)
+ResultadoReativo GulosoReativo::executar(const Grafo &g, const Problema &problema, const vector<double> &alfas, int numIter, int tamBloco, double delta, Aleatorio &rng)
 {
-
-    if (numIter <= 0)
-        throw invalid_argument("Numero de iterações deve ser maior que 0");
-
-    for (double a : alfas)
-    {
-        if (a < 0.0 || a > 1.0)
-            throw invalid_argument("Alfa deve estar entre 0 e 1");
-    }
-
     if (alfas.empty())
         throw invalid_argument("Lista de alfas nao pode ser vazia");
     if (numIter <= 0)
         throw invalid_argument("Numero de iteracoes deve ser maior que 0");
     if (tamBloco <= 0)
         throw invalid_argument("Tamanho do bloco deve ser maior que 0");
+    if (!(delta >= 1.0))
+        throw invalid_argument("Delta deve ser maior ou igual a 1");
     for (double a : alfas)
     {
         if (a < 0.0 || a > 1.0)
@@ -59,7 +52,7 @@ ResultadoReativo GulosoReativo::executar(const Grafo &g, const Problema &problem
         }
 
         if ((i + 1) % tamBloco == 0)
-            atualizarProbabilidades(probabilidades, somaValores, vezesUsado, resultado.melhorValor);
+            atualizarProbabilidades(probabilidades, somaValores, vezesUsado, resultado.melhorValor, delta);
     }
 
     resultado.mediaValor = somaTotal / numIter;
@@ -72,7 +65,7 @@ int GulosoReativo::sortearAlfa(const vector<double> &probabilidades, Aleatorio &
     return (int)rng.sortearIndicePonderado(probabilidades);
 }
 
-void GulosoReativo::atualizarProbabilidades(vector<double> &probabilidades, const vector<double> &somaValores, const vector<int> &vezesUsado, int valor)
+void GulosoReativo::atualizarProbabilidades(vector<double> &probabilidades, const vector<double> &somaValores, const vector<int> &vezesUsado, int valor, double delta)
 {
     int k = probabilidades.size();
     vector<double> notas(k);
@@ -88,7 +81,7 @@ void GulosoReativo::atualizarProbabilidades(vector<double> &probabilidades, cons
         else
         {
             double media = somaValores[i] / vezesUsado[i];
-            notas[i] = media / valor;
+            notas[i] = pow(media / valor, delta);
         }
 
         somaNotas += notas[i];
