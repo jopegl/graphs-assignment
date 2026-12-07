@@ -8,3 +8,5 @@ relatorio/*.toc
 *.pdf
 .clangd
 compiler_flags.txt
+venv
+resultados
