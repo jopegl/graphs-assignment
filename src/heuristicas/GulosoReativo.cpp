@@ -1,4 +1,3 @@
-// Responsável: P4
 #include "heuristicas/GulosoReativo.h"
 #include <stdexcept>
 
@@ -70,19 +69,7 @@ ResultadoReativo GulosoReativo::executar(const Grafo &g, const Problema &problem
 
 int GulosoReativo::sortearAlfa(const vector<double> &probabilidades, Aleatorio &rng)
 {
-    double r = rng.sortearIndicePonderado(probabilidades);
-
-    double acumulado = 0.0;
-
-    for (int i = 0; i < (int)probabilidades.size(); i++)
-    {
-        acumulado += probabilidades[i];
-        if (r < acumulado)
-            return i;
-    }
-
-    // segurança: se a soma deu 0.9999999 por arredondamento
-    return (int)probabilidades.size() - 1;
+    return (int)rng.sortearIndicePonderado(probabilidades);
 }
 
 void GulosoReativo::atualizarProbabilidades(vector<double> &probabilidades, const vector<double> &somaValores, const vector<int> &vezesUsado, int valor)
