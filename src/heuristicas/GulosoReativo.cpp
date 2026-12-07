@@ -7,24 +7,24 @@ ResultadoReativo GulosoReativo::executar(const Grafo &g, const Problema &problem
 {
 
     if (numIter <= 0)
-        throw std::invalid_argument("Numero de iterações deve ser maior que 0");
+        throw invalid_argument("Numero de iterações deve ser maior que 0");
 
     for (double a : alfas)
     {
         if (a < 0.0 || a > 1.0)
-            throw std::invalid_argument("Alfa deve estar entre 0 e 1");
+            throw invalid_argument("Alfa deve estar entre 0 e 1");
     }
 
     if (alfas.empty())
-        throw std::invalid_argument("Lista de alfas nao pode ser vazia");
+        throw invalid_argument("Lista de alfas nao pode ser vazia");
     if (numIter <= 0)
-        throw std::invalid_argument("Numero de iteracoes deve ser maior que 0");
+        throw invalid_argument("Numero de iteracoes deve ser maior que 0");
     if (tamBloco <= 0)
-        throw std::invalid_argument("Tamanho do bloco deve ser maior que 0");
+        throw invalid_argument("Tamanho do bloco deve ser maior que 0");
     for (double a : alfas)
     {
         if (a < 0.0 || a > 1.0)
-            throw std::invalid_argument("Alfa deve estar entre 0 e 1");
+            throw invalid_argument("Alfa deve estar entre 0 e 1");
     }
 
     int tamAlfas = alfas.size();
