@@ -9,3 +9,12 @@ relatorio/*.toc
 .clangd
 compiler_flags.txt
 venv
+
+# Arquivos auxiliares do LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
