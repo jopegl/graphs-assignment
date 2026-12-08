@@ -4,6 +4,7 @@
 \usepackage{amsmath}
 \usepackage{geometry}
 \usepackage{booktabs}
+\usepackage{placeins}
 \usepackage{tikz}
 \usepackage[portuguese,linesnumbered,ruled,vlined]{algorithm2e}
 \usepackage{hyperref}
@@ -66,12 +67,19 @@ vértices de \(G\) e tem \(\lvert V\rvert-1\) arestas. Denotando por
 \end{equation}
 O grau que define uma folha é medido na árvore. Um vértice com vários
 vizinhos no grafo de entrada pode, portanto, ser folha da solução.
-O problema é NP-difícil \cite{hosseinmardi2023}.
+O problema é NP-difícil \cite{garey,hosseinmardi2023}. Como toda árvore
+tem apenas folhas e vértices internos, maximizar as folhas equivale a
+minimizar os internos, que formam um conjunto dominante conexo de \(G\);
+o problema é, portanto, equivalente ao do conjunto dominante conexo mínimo
+\cite{guha}. Lu e Ravi \cite{luravi} mostraram que um algoritmo guloso
+simples já garante uma aproximação de fator 3, o que motiva a construção
+gulosa adotada neste trabalho.
 
 \section{Algoritmos Implementados}
 \label{secAlgoritmos}
 
-As três variantes usam o mesmo construtivo. A raiz é escolhida entre todos
+As três variantes usam o mesmo construtivo, no estilo da fase de
+construção do GRASP \cite{feo}. A raiz é escolhida entre todos
 os vértices, ordenados por grau decrescente em \(G\). Depois de inseri-la
 na árvore, o construtivo a expande, ligando-a a todos os seus vizinhos que
 ainda estão fora da árvore. Em seguida, são candidatos apenas os vértices
@@ -143,7 +151,8 @@ pequenos podem diversificar pouco em grafos pequenos ou esparsos, enquanto
 valores maiores podem diluir o critério guloso em grafos grandes. O
 Algoritmo~\ref{algReativo} trata isso mantendo um conjunto de valores
 \(\alpha_i\) com probabilidades inicialmente uniformes (linha~1), seguindo
-a abordagem reativa de Resende e Ribeiro \cite{resende}.
+a abordagem reativa proposta por Prais e Ribeiro \cite{prais} e descrita
+por Resende e Ribeiro \cite{resende}.
 
 A cada iteração (linhas~2 a~4), sorteia-se um \(\alpha_i\), constrói-se
 \(T_t\) pelo Algoritmo~\ref{algGuloso} e atualizam-se a média acumulada
@@ -170,6 +179,32 @@ Inicialize as probabilidades de forma uniforme\;
 }
 \KwRetorne{a melhor árvore, a média das construções e o \(\alpha\) associado}\;
 \end{algorithm}
+
+\subsection{Complexidade}
+\label{subSecComplexidade}
+
+Sejam \(n=|V|\), \(m=|E|\) e \(\Delta\) o grau máximo de \(G\). O grafo é
+armazenado em listas de adjacência \cite{cormen}, com memória \(O(n+m)\); verificar se
+uma aresta \((u,v)\) existe ou calcular o grau de \(u\) custa \(O(d(u))\).
+No construtivo, a inicialização das notas custa \(O(n+m)\) e a escolha da
+raiz, que ordena os \(n\) vértices, \(O(n\log n)\). Cada vértice entra na
+árvore uma única vez, atualizando as notas dos seus vizinhos, e é expandido
+no máximo uma vez, de modo que todas as inserções e expansões somam
+\(O(m)\). O laço principal executa uma iteração por vértice expandido, ou
+seja, no máximo \(n\) iterações; em cada uma, a montagem de \(\mathrm{LC}\)
+percorre os \(n\) vértices e sua ordenação custa \(O(n\log n)\). Assim, uma
+construção custa \(O(n^2\log n + m)\) no pior caso, e a avaliação de uma
+árvore (contagem dos vértices de grau 1) custa \(O(n)\).
+
+O guloso realiza uma construção e tem a mesma complexidade. O randomizado
+com \(I\) iterações custa \(O(I\,(n^2\log n+m))\). No reativo com \(k\)
+valores de \(\alpha\), o sorteio ponderado e a atualização das
+probabilidades custam \(O(k)\) por iteração, resultando em
+\(O(I\,(n^2\log n+m+k))\). O verificador custa \(O(n\,\Delta)\), pois
+consulta em \(G\) cada uma das \(n-1\) arestas da solução, mais \(O(n)\) para
+a busca em profundidade e a recontagem das folhas. Como o custo é dominado
+pelo número de construções (1, 30 e 300), o tempo do reativo é da ordem de
+300 vezes o do guloso, o que se confirma na Tabela~\ref{tab:tempos}.
 
 \section{Experimentos computacionais}
 \label{secResultados}
@@ -211,7 +246,7 @@ experimentos e o cálculo das tabelas são feitos pelo próprio programa
 sem scripts externos; cada instância é lida uma única vez e reutilizada nas
 50 execuções correspondentes.
 Cada execução utiliza uma única instância do gerador Mersenne
-Twister de 32 bits (\texttt{std::mt19937}), inicializada com a semente
+Twister de 32 bits \cite{matsumoto} (\texttt{std::mt19937}), inicializada com a semente
 informada por parâmetro (ou derivada do relógio quando omitida). O tempo
 registrado cobre apenas a heurística e suas avaliações internas; leitura,
 verificação e gravação ficam fora da medição.
@@ -319,14 +354,15 @@ uma checagem independente dos arquivos salvos contra o CSV consolidado.
 \subsection{Resultados obtidos}
 \label{subSecResultados}
 
-Para manter o relatório dentro do limite de páginas, as tabelas detalham
-dez instâncias representativas de diferentes tamanhos e densidades, além
-do caso real de Arasbaran; as linhas de média (por grupo e geral) cobrem
-todas as instâncias com dados para a métrica. Nas tabelas de folhas, o negrito marca
+A tabela de desvios apresenta todas as 69 instâncias; para manter o
+relatório dentro do limite de páginas, as tabelas de número de folhas e de
+tempo detalham dez instâncias representativas de diferentes tamanhos e
+densidades, além do caso real de Arasbaran, e suas linhas de média cobrem
+todas as instâncias. Nas tabelas de folhas, o negrito marca
 o melhor resultado entre os cinco algoritmos em cada linha; nas tabelas de
 desvio, marca os valores iguais ao \textit{best} (\(0\%\)) e, nas linhas de
-média, o menor desvio. Os dados
-completos das 69 instâncias estão nos
+média, o menor desvio. Os valores
+completos de folhas e de tempo das 69 instâncias estão nos
 \href{https://github.com/jopegl/graphs-assignment/tree/main/resultados/tabelas}{CSVs do repositório}.
 
 A referência da literatura, denotada por MGA (\textit{Modified Genetic
@@ -399,9 +435,9 @@ solução conhecida da instância (\textit{best}), definida como o maior valor
 entre a referência da literatura e as melhores soluções obtidas pelos cinco
 algoritmos: \(100(\mathit{best}-z)/\mathit{best}\). Assim, \(0\%\) indica
 que o valor é igual ao \textit{best}, e a coluna Literatura mostra o quanto
-a referência fica abaixo dele. As Tabelas~\ref{tab:desvio-melhor}
-e~\ref{tab:desvio-media} reúnem os desvios da melhor solução e da média,
-incluindo subtotais por faixa de tamanho e densidade; a coluna Literatura
+a referência fica abaixo dele. A Tabela~\ref{tab:desvios} reúne, para as 69 instâncias, os desvios da
+melhor solução (M) e da média (Md), incluindo subtotais por faixa de tamanho
+e densidade; a coluna Literatura
 considera as 68 instâncias com referência. Considerando a melhor árvore
 entre as cinco configurações, 40 instâncias superaram o MGA e 28 o
 igualaram, de modo que o \textit{best} sempre foi atingido por algum dos
@@ -410,66 +446,95 @@ médios (\(0{,}05\%\) no melhor e \(0{,}17\%\) na média), seguido pelo
 randomizado com \(\alpha=0{,}02\) (\(0{,}34\%\) e \(0{,}41\%\)); a
 referência da literatura ficou, em média, a \(0{,}70\%\) do \textit{best}.
 
-\begin{table}[!htbp]
+\begin{table}[p]
 \centering
-\small
-\caption{Desvio percentual da melhor solução das dez execuções em relação ao best.}
-\label{tab:desvio-melhor}
-\begin{tabular}{lrrrrrrr}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{0.86}
+\caption{Desvio percentual (\%) em relação ao \textit{best} da melhor solução (M) e da média (Md) das dez execuções, para as 69 instâncias.}
+\label{tab:desvios}
+\begin{tabular}{lrrrrrrrrrrrr}
 \toprule
-Instância / Grupo & best & Literatura & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
-\cmidrule(lr){5-7}
- &  &  &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
+Instância & best & Lit. & \multicolumn{2}{c}{Guloso} & \multicolumn{2}{c}{Rand.\ \(0{,}02\)} & \multicolumn{2}{c}{Rand.\ \(0{,}05\)} & \multicolumn{2}{c}{Rand.\ \(0{,}10\)} & \multicolumn{2}{c}{Reativo}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}
+ & & & M & Md & M & Md & M & Md & M & Md & M & Md\\
 \midrule
-V0030\_d10 & 15 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
-V0070\_d05 & 42 & \textbf{0,00} & 4,76 & 4,76 & 4,76 & \textbf{0,00} & 2,38 \\
-V0150\_d05 & 124 & 4,03 & 4,03 & 0,81 & 0,81 & 1,61 & \textbf{0,00} \\
-V0150\_d70 & 147 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
-V0300\_d05 & 269 & 2,60 & 1,49 & 0,37 & 0,74 & 1,49 & \textbf{0,00} \\
-V0500\_d20 & 488 & 0,61 & 0,20 & 0,20 & 0,20 & 0,41 & \textbf{0,00} \\
-V0700\_d05 & 661 & 1,51 & \textbf{0,00} & 0,15 & 0,45 & 1,06 & 0,15 \\
-V1000\_d05 & 957 & 1,25 & \textbf{0,00} & 0,21 & 0,52 & 0,73 & 0,10 \\
-V2000\_d20 & 1.984 & 0,20 & \textbf{0,00} & 0,05 & 0,10 & 0,15 & 0,10 \\
-Arasbaran & 679 & -- & 0,74 & 0,44 & 0,44 & 1,91 & \textbf{0,00} \\
+V0030\_d10 & 15 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0030\_d20 & 23 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0030\_d30 & 26 & \textbf{0,00} & 3,85 & 3,85 & 3,85 & 3,85 & 3,85 & 3,85 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0030\_d50 & 27 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0030\_d70 & 28 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0050\_d05 & 19 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0050\_d10 & 37 & \textbf{0,00} & 2,70 & 2,70 & 2,70 & 2,70 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0050\_d20 & 43 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0050\_d30 & 45 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0050\_d50 & 47 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,43 & \textbf{0,00} & \textbf{0,00} \\
+V0050\_d70 & 48 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0070\_d05 & 42 & \textbf{0,00} & 4,76 & 4,76 & 4,76 & 4,76 & 4,76 & 5,48 & \textbf{0,00} & 3,81 & 2,38 & 3,57 \\
+V0070\_d10 & 57 & 3,51 & 1,75 & 1,75 & 1,75 & 1,75 & 1,75 & 1,75 & \textbf{0,00} & 1,58 & \textbf{0,00} & 1,58 \\
+V0070\_d20 & 63 & 1,59 & 1,59 & 1,59 & 1,59 & 1,59 & \textbf{0,00} & 1,27 & \textbf{0,00} & 1,43 & \textbf{0,00} & 0,16 \\
+V0070\_d30 & 65 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,15 & \textbf{0,00} & \textbf{0,00} \\
+V0070\_d50 & 67 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,30 & \textbf{0,00} & \textbf{0,00} \\
+V0070\_d70 & 68 & \textbf{0,00} & 1,47 & 1,47 & 1,47 & 1,47 & 1,47 & 1,47 & \textbf{0,00} & 0,74 & \textbf{0,00} & 0,15 \\
+V0100\_d05 & 75 & 1,33 & 4,00 & 4,00 & 2,67 & 2,67 & \textbf{0,00} & 1,47 & \textbf{0,00} & 2,40 & \textbf{0,00} & 0,40 \\
+V0100\_d10 & 87 & 2,30 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,92 & \textbf{0,00} & 1,03 & 1,15 & 1,84 & \textbf{0,00} & 0,11 \\
+V0100\_d20 & 92 & 1,09 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,54 & 1,09 & 1,09 & \textbf{0,00} & \textbf{0,00} \\
+V0100\_d30 & 94 & \textbf{0,00} & 1,06 & 1,06 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,74 & \textbf{0,00} & \textbf{0,00} \\
+V0100\_d50 & 96 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0100\_d70 & 97 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0120\_d05 & 93 & 1,08 & 2,15 & 2,15 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,32 & \textbf{0,00} & 1,18 & \textbf{0,00} & \textbf{0,00} \\
+V0120\_d10 & 106 & 1,89 & 0,94 & 0,94 & \textbf{0,00} & 0,57 & 0,94 & 1,23 & 0,94 & 1,98 & \textbf{0,00} & 0,09 \\
+V0120\_d20 & 111 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,18 & \textbf{0,00} & \textbf{0,00} \\
+V0120\_d30 & 114 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,09 & \textbf{0,00} & 0,61 & \textbf{0,00} & \textbf{0,00} \\
+V0120\_d50 & 116 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0120\_d70 & 117 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0150\_d05 & 124 & 4,03 & 4,03 & 4,03 & 0,81 & 0,89 & 0,81 & 1,53 & 1,61 & 2,58 & \textbf{0,00} & 0,65 \\
+V0150\_d10 & 135 & 0,74 & 0,74 & 0,74 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,67 & 0,74 & 1,48 & \textbf{0,00} & \textbf{0,00} \\
+V0150\_d20 & 141 & 0,71 & 0,71 & 0,71 & \textbf{0,00} & 0,43 & \textbf{0,00} & 0,64 & 0,71 & 0,85 & \textbf{0,00} & \textbf{0,00} \\
+V0150\_d30 & 144 & \textbf{0,00} & 0,69 & 0,69 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,63 & 0,69 & 0,69 & \textbf{0,00} & \textbf{0,00} \\
+V0150\_d50 & 146 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,07 & \textbf{0,00} & \textbf{0,00} \\
+V0150\_d70 & 147 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0200\_d05 & 171 & 2,34 & 1,75 & 1,75 & \textbf{0,00} & 0,64 & 0,58 & 1,23 & 1,17 & 2,16 & \textbf{0,00} & 0,23 \\
+V0200\_d10 & 184 & 1,63 & 1,09 & 1,09 & \textbf{0,00} & 0,27 & 0,54 & 0,71 & 1,09 & 1,58 & \textbf{0,00} & 0,38 \\
+V0200\_d20 & 191 & 1,05 & 0,52 & 0,52 & \textbf{0,00} & 0,42 & 0,52 & 0,58 & 0,52 & 0,99 & \textbf{0,00} & 0,31 \\
+V0200\_d30 & 193 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,05 & \textbf{0,00} & 0,47 & \textbf{0,00} & \textbf{0,00} \\
+V0200\_d50 & 196 & \textbf{0,00} & 0,51 & 0,51 & \textbf{0,00} & 0,10 & \textbf{0,00} & 0,41 & \textbf{0,00} & 0,46 & \textbf{0,00} & \textbf{0,00} \\
+V0200\_d70 & 197 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0300\_d05 & 269 & 2,60 & 1,49 & 1,49 & 0,37 & 0,45 & 0,74 & 1,00 & 1,49 & 1,93 & \textbf{0,00} & 0,33 \\
+V0300\_d10 & 282 & 1,77 & 0,35 & 0,35 & 0,35 & 0,35 & 0,71 & 0,74 & 1,06 & 1,21 & \textbf{0,00} & 0,32 \\
+V0300\_d20 & 289 & 0,35 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,28 & 0,35 & 0,48 & \textbf{0,00} & \textbf{0,00} \\
+V0400\_d05 & 366 & 1,91 & 0,27 & 0,27 & \textbf{0,00} & 0,27 & 0,55 & 0,71 & 1,09 & 1,42 & \textbf{0,00} & 0,25 \\
+V0400\_d10 & 380 & 0,79 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,18 & 0,53 & 0,53 & 0,79 & 0,87 & \textbf{0,00} & 0,05 \\
+V0400\_d20 & 388 & 0,52 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,18 & 0,26 & 0,44 & \textbf{0,00} & \textbf{0,00} \\
+V0500\_d05 & 464 & 1,29 & 0,43 & 0,43 & \textbf{0,00} & 0,15 & 0,43 & 0,69 & 1,08 & 1,27 & \textbf{0,00} & 0,13 \\
+V0500\_d10 & 479 & 0,63 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,17 & 0,21 & 0,40 & 0,63 & 0,81 & \textbf{0,00} & 0,06 \\
+V0500\_d20 & 488 & 0,61 & 0,20 & 0,20 & 0,20 & 0,20 & 0,20 & 0,39 & 0,41 & 0,41 & \textbf{0,00} & 0,14 \\
+V0600\_d05 & 562 & 1,60 & 0,53 & 0,53 & 0,18 & 0,20 & 0,53 & 0,66 & 1,07 & 1,23 & \textbf{0,00} & 0,12 \\
+V0600\_d10 & 578 & 1,04 & \textbf{0,00} & \textbf{0,00} & 0,17 & 0,21 & 0,35 & 0,47 & 0,69 & 0,80 & \textbf{0,00} & 0,16 \\
+V0600\_d20 & 587 & 0,34 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,17 & 0,17 & 0,17 & 0,29 & \textbf{0,00} & \textbf{0,00} \\
+V0700\_d05 & 661 & 1,51 & \textbf{0,00} & \textbf{0,00} & 0,15 & 0,26 & 0,45 & 0,65 & 1,06 & 1,07 & 0,15 & 0,24 \\
+V0700\_d10 & 677 & 0,74 & 0,15 & 0,15 & 0,15 & 0,16 & 0,30 & 0,37 & 0,59 & 0,65 & \textbf{0,00} & 0,12 \\
+V0700\_d20 & 687 & 0,44 & 0,15 & 0,15 & 0,15 & 0,15 & 0,15 & 0,28 & 0,29 & 0,35 & \textbf{0,00} & 0,12 \\
+V0800\_d05 & 761 & 1,58 & \textbf{0,00} & \textbf{0,00} & 0,39 & 0,49 & 0,79 & 0,84 & 1,18 & 1,27 & 0,26 & 0,39 \\
+V0800\_d10 & 776 & 0,64 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,12 & 0,26 & 0,37 & 0,52 & 0,61 & \textbf{0,00} & 0,09 \\
+V0800\_d20 & 786 & 0,25 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,03 & 0,13 & 0,14 & 0,13 & 0,25 & \textbf{0,00} & \textbf{0,00} \\
+V0900\_d05 & 857 & 0,93 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,09 & 0,35 & 0,42 & 0,70 & 0,84 & \textbf{0,00} & 0,06 \\
+V0900\_d10 & 876 & 0,91 & \textbf{0,00} & \textbf{0,00} & 0,23 & 0,23 & 0,34 & 0,40 & 0,57 & 0,59 & 0,11 & 0,21 \\
+V0900\_d20 & 886 & 0,34 & \textbf{0,00} & \textbf{0,00} & 0,11 & 0,11 & 0,11 & 0,17 & 0,23 & 0,28 & \textbf{0,00} & 0,08 \\
+V1000\_d05 & 957 & 1,25 & \textbf{0,00} & \textbf{0,00} & 0,21 & 0,28 & 0,52 & 0,60 & 0,73 & 0,90 & 0,10 & 0,21 \\
+V1000\_d10 & 975 & 0,72 & \textbf{0,00} & \textbf{0,00} & 0,10 & 0,19 & 0,21 & 0,37 & 0,51 & 0,55 & 0,10 & 0,15 \\
+V1000\_d20 & 985 & 0,20 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & 0,08 & 0,20 & 0,20 & \textbf{0,00} & \textbf{0,00} \\
+V2000\_d05 & 1.950 & 0,77 & \textbf{0,00} & \textbf{0,00} & 0,21 & 0,22 & 0,41 & 0,45 & 0,56 & 0,62 & 0,21 & 0,21 \\
+V2000\_d10 & 1.971 & 0,41 & \textbf{0,00} & \textbf{0,00} & 0,15 & 0,15 & 0,20 & 0,25 & 0,30 & 0,35 & 0,15 & 0,15 \\
+V2000\_d20 & 1.984 & 0,20 & \textbf{0,00} & \textbf{0,00} & 0,05 & 0,10 & 0,10 & 0,14 & 0,15 & 0,18 & 0,10 & 0,10 \\
+Arasbaran & 679 & -- & 0,74 & 0,74 & 0,44 & 0,77 & 0,44 & 1,27 & 1,91 & 2,62 & \textbf{0,00} & 0,44 \\
 \midrule
-Existing esparsas (20) &  & 1,16 & 1,34 & 0,71 & 0,50 & 0,45 & \textbf{0,12} \\
-Existing densas (21) &  & 0,00 & 0,36 & 0,25 & 0,25 & 0,03 & \textbf{0,00} \\
-Large 300--600 (12) &  & 1,12 & 0,27 & 0,11 & 0,37 & 0,76 & \textbf{0,00} \\
-Large 700--2.000 (15) &  & 0,73 & \textbf{0,02} & 0,13 & 0,29 & 0,52 & 0,08 \\
+Exist. esparsas (20) &  & 1,16 & 1,34 & 1,34 & 0,71 & 0,88 & 0,50 & 0,92 & 0,45 & 1,26 & \textbf{0,12} & \textbf{0,37} \\
+Exist. densas (21) &  & 0,00 & 0,36 & 0,36 & 0,25 & 0,26 & 0,25 & 0,31 & 0,03 & 0,22 & \textbf{0,00} & \textbf{0,01} \\
+Large 300--600 (12) &  & 1,12 & 0,27 & 0,27 & 0,11 & 0,18 & 0,37 & 0,52 & 0,76 & 0,93 & \textbf{0,00} & \textbf{0,13} \\
+Large 700--2.000 (15) &  & 0,73 & \textbf{0,02} & \textbf{0,02} & 0,13 & 0,17 & 0,29 & 0,37 & 0,52 & 0,58 & 0,08 & 0,14 \\
 \midrule
-Média geral (69) &  & 0,70 & 0,56 & 0,34 & 0,35 & 0,41 & \textbf{0,05} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[!htbp]
-\centering
-\small
-\caption{Desvio percentual da média das dez execuções em relação ao best.}
-\label{tab:desvio-media}
-\begin{tabular}{lrrrrrrr}
-\toprule
-Instância / Grupo & best & Literatura & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
-\cmidrule(lr){5-7}
- &  &  &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
-\midrule
-V0030\_d10 & 15 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
-V0070\_d05 & 42 & \textbf{0,00} & 4,76 & 4,76 & 5,48 & 3,81 & 3,57 \\
-V0150\_d05 & 124 & 4,03 & 4,03 & 0,89 & 1,53 & 2,58 & 0,65 \\
-V0150\_d70 & 147 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
-V0300\_d05 & 269 & 2,60 & 1,49 & 0,45 & 1,00 & 1,93 & 0,33 \\
-V0500\_d20 & 488 & 0,61 & 0,20 & 0,20 & 0,39 & 0,41 & 0,14 \\
-V0700\_d05 & 661 & 1,51 & \textbf{0,00} & 0,26 & 0,65 & 1,07 & 0,24 \\
-V1000\_d05 & 957 & 1,25 & \textbf{0,00} & 0,28 & 0,60 & 0,90 & 0,21 \\
-V2000\_d20 & 1.984 & 0,20 & \textbf{0,00} & 0,10 & 0,14 & 0,18 & 0,10 \\
-Arasbaran & 679 & -- & 0,74 & 0,77 & 1,27 & 2,62 & 0,44 \\
-\midrule
-Existing esparsas (20) &  & 1,16 & 1,34 & 0,88 & 0,92 & 1,26 & \textbf{0,37} \\
-Existing densas (21) &  & 0,00 & 0,36 & 0,26 & 0,31 & 0,22 & \textbf{0,01} \\
-Large 300--600 (12) &  & 1,12 & 0,27 & 0,18 & 0,52 & 0,93 & \textbf{0,13} \\
-Large 700--2.000 (15) &  & 0,73 & \textbf{0,02} & 0,17 & 0,37 & 0,58 & 0,14 \\
-\midrule
-Média geral (69) &  & 0,70 & 0,56 & 0,41 & 0,55 & 0,76 & \textbf{0,17} \\
+\textbf{Média geral (69)} &  & 0,70 & 0,56 & 0,56 & 0,34 & 0,41 & 0,35 & 0,55 & 0,41 & 0,76 & \textbf{0,05} & \textbf{0,17} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -526,6 +591,7 @@ Média geral (69) & \textbf{0,005444} & 0,163541 & 0,159252 & 0,160836 & 1,48010
 \end{tabular}
 \end{table}
 
+\FloatBarrier
 \section{Uso de ferramentas de inteligência artificial}
 \label{secIA}
 
@@ -563,7 +629,7 @@ mesmo orçamento de tempo ou de construções, testar LRC limitada por
 qualidade ou por tamanho máximo fixo em grafos grandes e ampliar a amostra
 de instâncias grandes densas.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \bibitem{hosseinmardi2023}
 A.\,M. Hosseinmardi, H. Farvaresh e I. Nakhai Kamalabadi.
 A new formulation and algorithm for the maximum leaf spanning tree
@@ -583,5 +649,45 @@ Greedy randomized adaptive search procedures.
 Em F. Glover e G.\,A. Kochenberger, orgs.,
 \textit{Handbook of Metaheuristics}, 219--249. Springer, 2003.
 \href{https://doi.org/10.1007/0-306-48056-5_8}{DOI 10.1007/0-306-48056-5\_8}.
+\bibitem{cormen}
+T.\,H. Cormen, C.\,E. Leiserson, R.\,L. Rivest e C. Stein.
+\textit{Introduction to Algorithms}. 3.\,ed. MIT Press, 2009.
+
+\bibitem{feo}
+T.\,A. Feo e M.\,G.\,C. Resende.
+Greedy randomized adaptive search procedures.
+\textit{Journal of Global Optimization}, 6(2), 109--133, 1995.
+\href{https://doi.org/10.1007/BF01096763}{DOI 10.1007/BF01096763}.
+
+\bibitem{garey}
+M.\,R. Garey e D.\,S. Johnson.
+\textit{Computers and Intractability: A Guide to the Theory of
+NP-Completeness}. W.\,H. Freeman, 1979.
+
+\bibitem{guha}
+S. Guha e S. Khuller.
+Approximation algorithms for connected dominating sets.
+\textit{Algorithmica}, 20(4), 374--387, 1998.
+\href{https://doi.org/10.1007/PL00009201}{DOI 10.1007/PL00009201}.
+
+\bibitem{luravi}
+H.-I. Lu e R. Ravi.
+Approximating maximum leaf spanning trees in almost linear time.
+\textit{Journal of Algorithms}, 29(1), 132--141, 1998.
+\href{https://doi.org/10.1006/jagm.1998.0944}{DOI 10.1006/jagm.1998.0944}.
+
+\bibitem{matsumoto}
+M. Matsumoto e T. Nishimura.
+Mersenne twister: a 623-dimensionally equidistributed uniform
+pseudo-random number generator.
+\textit{ACM Transactions on Modeling and Computer Simulation}, 8(1), 3--30, 1998.
+\href{https://doi.org/10.1145/272991.272995}{DOI 10.1145/272991.272995}.
+
+\bibitem{prais}
+M. Prais e C.\,C. Ribeiro.
+Reactive GRASP: an application to a matrix decomposition problem in TDMA
+traffic assignment. \textit{INFORMS Journal on Computing}, 12(3), 164--176, 2000.
+\href{https://doi.org/10.1287/ijoc.12.3.164.12639}{DOI 10.1287/ijoc.12.3.164.12639}.
+
 \end{thebibliography}
 \end{document}
