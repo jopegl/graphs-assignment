@@ -205,8 +205,12 @@ O programa foi implementado em C++17 e compilado via \texttt{Makefile} com
 \texttt{g++}~13.3.0 e otimização \texttt{-O2}. Os experimentos foram
 executados em um notebook conectado à energia, com processador Intel Core~7
 150U (12 threads), 16~GB de RAM e sistema operacional Ubuntu~24.04.5~LTS,
-em execução sequencial (um processo por vez), totalizando cerca de 29
-minutos. Cada execução utiliza uma única instância do gerador Mersenne
+em execução sequencial, totalizando cerca de 23 minutos. As execuções dos
+experimentos e o cálculo das tabelas são feitos pelo próprio programa
+(\texttt{./bin/arvore --experimentos} e \texttt{./bin/arvore --consolidar}),
+sem scripts externos; cada instância é lida uma única vez e reutilizada nas
+50 execuções correspondentes.
+Cada execução utiliza uma única instância do gerador Mersenne
 Twister de 32 bits (\texttt{std::mt19937}), inicializada com a semente
 informada por parâmetro (ou derivada do relógio quando omitida). O tempo
 registrado cobre apenas a heurística e suas avaliações internas; leitura,
@@ -318,10 +322,12 @@ uma checagem independente dos arquivos salvos contra o CSV consolidado.
 Para manter o relatório dentro do limite de páginas, as tabelas detalham
 dez instâncias representativas de diferentes tamanhos e densidades, além
 do caso real de Arasbaran; as linhas de média (por grupo e geral) cobrem
-todas as instâncias com dados para a métrica. O negrito marca os melhores
-resultados entre os cinco algoritmos implementados em cada linha. Os dados
+todas as instâncias com dados para a métrica. Nas tabelas de folhas, o negrito marca
+o melhor resultado entre os cinco algoritmos em cada linha; nas tabelas de
+desvio, marca os valores iguais ao \textit{best} (\(0\%\)) e, nas linhas de
+média, o menor desvio. Os dados
 completos das 69 instâncias estão nos
-\href{https://github.com/jopegl/graphs-assignment/tree/dbbb18c/resultados/tabelas}{CSVs do repositório}.
+\href{https://github.com/jopegl/graphs-assignment/tree/main/resultados/tabelas}{CSVs do repositório}.
 
 A referência da literatura, denotada por MGA (\textit{Modified Genetic
 Algorithm}), corresponde à coluna \textit{Max} do algoritmo genético no
@@ -388,45 +394,50 @@ Média geral (69) & 368,68 & 368,58 & 367,80 & 366,80 & \textbf{368,84} \\
 \end{tabular}
 \end{table}
 
-O desvio percentual de um valor \(z\) em relação à referência é definido por
-\(100(F_{\mathrm{MGA}}-z)/F_{\mathrm{MGA}}\), de modo que valores
-negativos indicam mais folhas do que o MGA. As
-Tabelas~\ref{tab:desvio-melhor} e~\ref{tab:desvio-media} reúnem os desvios
-da melhor solução e da média sobre as 68 instâncias com referência,
-incluindo subtotais por faixa de tamanho e densidade. Considerando a melhor
-árvore entre as cinco configurações, 40 instâncias superaram o MGA e 28 o
-igualaram. No geral, o reativo atingiu os menores desvios médios
-(\(-0{,}66\%\) no melhor e \(-0{,}54\%\) na média), seguido pelo randomizado
-com \(\alpha=0{,}02\).
+O desvio percentual de um valor \(z\) é calculado em relação à melhor
+solução conhecida da instância (\textit{best}), definida como o maior valor
+entre a referência da literatura e as melhores soluções obtidas pelos cinco
+algoritmos: \(100(\mathit{best}-z)/\mathit{best}\). Assim, \(0\%\) indica
+que o valor é igual ao \textit{best}, e a coluna Literatura mostra o quanto
+a referência fica abaixo dele. As Tabelas~\ref{tab:desvio-melhor}
+e~\ref{tab:desvio-media} reúnem os desvios da melhor solução e da média,
+incluindo subtotais por faixa de tamanho e densidade; a coluna Literatura
+considera as 68 instâncias com referência. Considerando a melhor árvore
+entre as cinco configurações, 40 instâncias superaram o MGA e 28 o
+igualaram, de modo que o \textit{best} sempre foi atingido por algum dos
+algoritmos implementados. No geral, o reativo atingiu os menores desvios
+médios (\(0{,}05\%\) no melhor e \(0{,}17\%\) na média), seguido pelo
+randomizado com \(\alpha=0{,}02\) (\(0{,}34\%\) e \(0{,}41\%\)); a
+referência da literatura ficou, em média, a \(0{,}70\%\) do \textit{best}.
 
 \begin{table}[!htbp]
 \centering
 \small
-\caption{Desvio percentual da melhor solução em relação ao MGA (negativo indica melhora).}
+\caption{Desvio percentual da melhor solução das dez execuções em relação ao best.}
 \label{tab:desvio-melhor}
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrrrrrr}
 \toprule
-Instância / Grupo & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
-\cmidrule(lr){3-5}
- &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
+Instância / Grupo & best & Literatura & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
+\cmidrule(lr){5-7}
+ &  &  &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
 \midrule
-V0030\_d10 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
-V0070\_d05 & 4,76 & 4,76 & 4,76 & \textbf{0,00} & 2,38 \\
-V0150\_d05 & 0,00 & \ensuremath{-}3,36 & \ensuremath{-}3,36 & \ensuremath{-}2,52 & \textbf{\ensuremath{-}4,20} \\
-V0150\_d70 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
-V0300\_d05 & \ensuremath{-}1,15 & \ensuremath{-}2,29 & \ensuremath{-}1,91 & \ensuremath{-}1,15 & \textbf{\ensuremath{-}2,67} \\
-V0500\_d20 & \ensuremath{-}0,41 & \ensuremath{-}0,41 & \ensuremath{-}0,41 & \ensuremath{-}0,21 & \textbf{\ensuremath{-}0,62} \\
-V0700\_d05 & \textbf{\ensuremath{-}1,54} & \ensuremath{-}1,38 & \ensuremath{-}1,08 & \ensuremath{-}0,46 & \ensuremath{-}1,38 \\
-V1000\_d05 & \textbf{\ensuremath{-}1,27} & \ensuremath{-}1,06 & \ensuremath{-}0,74 & \ensuremath{-}0,53 & \ensuremath{-}1,16 \\
-V2000\_d20 & \textbf{\ensuremath{-}0,20} & \ensuremath{-}0,15 & \ensuremath{-}0,10 & \ensuremath{-}0,05 & \ensuremath{-}0,10 \\
-Arasbaran & -- & -- & -- & -- & -- \\
+V0030\_d10 & 15 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0070\_d05 & 42 & \textbf{0,00} & 4,76 & 4,76 & 4,76 & \textbf{0,00} & 2,38 \\
+V0150\_d05 & 124 & 4,03 & 4,03 & 0,81 & 0,81 & 1,61 & \textbf{0,00} \\
+V0150\_d70 & 147 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0300\_d05 & 269 & 2,60 & 1,49 & 0,37 & 0,74 & 1,49 & \textbf{0,00} \\
+V0500\_d20 & 488 & 0,61 & 0,20 & 0,20 & 0,20 & 0,41 & \textbf{0,00} \\
+V0700\_d05 & 661 & 1,51 & \textbf{0,00} & 0,15 & 0,45 & 1,06 & 0,15 \\
+V1000\_d05 & 957 & 1,25 & \textbf{0,00} & 0,21 & 0,52 & 0,73 & 0,10 \\
+V2000\_d20 & 1.984 & 0,20 & \textbf{0,00} & 0,05 & 0,10 & 0,15 & 0,10 \\
+Arasbaran & 679 & -- & 0,74 & 0,44 & 0,44 & 1,91 & \textbf{0,00} \\
 \midrule
-Existing esparsas (20) & 0,17 & \ensuremath{-}0,47 & \ensuremath{-}0,69 & \ensuremath{-}0,73 & \textbf{\ensuremath{-}1,07} \\
-Existing densas (21) & 0,36 & 0,25 & 0,25 & 0,03 & \textbf{0,00} \\
-Large 300--600 (12) & \ensuremath{-}0,86 & \ensuremath{-}1,03 & \ensuremath{-}0,76 & \ensuremath{-}0,37 & \textbf{\ensuremath{-}1,14} \\
-Large 700--2.000 (15) & \textbf{\ensuremath{-}0,71} & \ensuremath{-}0,61 & \ensuremath{-}0,44 & \ensuremath{-}0,21 & \ensuremath{-}0,65 \\
+Existing esparsas (20) &  & 1,16 & 1,34 & 0,71 & 0,50 & 0,45 & \textbf{0,12} \\
+Existing densas (21) &  & 0,00 & 0,36 & 0,25 & 0,25 & 0,03 & \textbf{0,00} \\
+Large 300--600 (12) &  & 1,12 & 0,27 & 0,11 & 0,37 & 0,76 & \textbf{0,00} \\
+Large 700--2.000 (15) &  & 0,73 & \textbf{0,02} & 0,13 & 0,29 & 0,52 & 0,08 \\
 \midrule
-Média geral (68) & \ensuremath{-}0,15 & \ensuremath{-}0,38 & \ensuremath{-}0,36 & \ensuremath{-}0,32 & \textbf{\ensuremath{-}0,66} \\
+Média geral (69) &  & 0,70 & 0,56 & 0,34 & 0,35 & 0,41 & \textbf{0,05} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -434,31 +445,31 @@ Média geral (68) & \ensuremath{-}0,15 & \ensuremath{-}0,38 & \ensuremath{-}0,36
 \begin{table}[!htbp]
 \centering
 \small
-\caption{Desvio percentual da média em relação ao MGA (negativo indica melhora).}
+\caption{Desvio percentual da média das dez execuções em relação ao best.}
 \label{tab:desvio-media}
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrrrrrr}
 \toprule
-Instância / Grupo & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
-\cmidrule(lr){3-5}
- &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
+Instância / Grupo & best & Literatura & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
+\cmidrule(lr){5-7}
+ &  &  &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
 \midrule
-V0030\_d10 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
-V0070\_d05 & 4,76 & 4,76 & 5,48 & 3,81 & \textbf{3,57} \\
-V0150\_d05 & 0,00 & \ensuremath{-}3,28 & \ensuremath{-}2,61 & \ensuremath{-}1,51 & \textbf{\ensuremath{-}3,53} \\
-V0150\_d70 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
-V0300\_d05 & \ensuremath{-}1,15 & \ensuremath{-}2,21 & \ensuremath{-}1,64 & \ensuremath{-}0,69 & \textbf{\ensuremath{-}2,33} \\
-V0500\_d20 & \ensuremath{-}0,41 & \ensuremath{-}0,41 & \ensuremath{-}0,23 & \ensuremath{-}0,21 & \textbf{\ensuremath{-}0,47} \\
-V0700\_d05 & \textbf{\ensuremath{-}1,54} & \ensuremath{-}1,27 & \ensuremath{-}0,88 & \ensuremath{-}0,45 & \ensuremath{-}1,29 \\
-V1000\_d05 & \textbf{\ensuremath{-}1,27} & \ensuremath{-}0,98 & \ensuremath{-}0,67 & \ensuremath{-}0,36 & \ensuremath{-}1,06 \\
-V2000\_d20 & \textbf{\ensuremath{-}0,20} & \ensuremath{-}0,11 & \ensuremath{-}0,06 & \ensuremath{-}0,02 & \ensuremath{-}0,10 \\
-Arasbaran & -- & -- & -- & -- & -- \\
+V0030\_d10 & 15 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0070\_d05 & 42 & \textbf{0,00} & 4,76 & 4,76 & 5,48 & 3,81 & 3,57 \\
+V0150\_d05 & 124 & 4,03 & 4,03 & 0,89 & 1,53 & 2,58 & 0,65 \\
+V0150\_d70 & 147 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0300\_d05 & 269 & 2,60 & 1,49 & 0,45 & 1,00 & 1,93 & 0,33 \\
+V0500\_d20 & 488 & 0,61 & 0,20 & 0,20 & 0,39 & 0,41 & 0,14 \\
+V0700\_d05 & 661 & 1,51 & \textbf{0,00} & 0,26 & 0,65 & 1,07 & 0,24 \\
+V1000\_d05 & 957 & 1,25 & \textbf{0,00} & 0,28 & 0,60 & 0,90 & 0,21 \\
+V2000\_d20 & 1.984 & 0,20 & \textbf{0,00} & 0,10 & 0,14 & 0,18 & 0,10 \\
+Arasbaran & 679 & -- & 0,74 & 0,77 & 1,27 & 2,62 & 0,44 \\
 \midrule
-Existing esparsas (20) & 0,17 & \ensuremath{-}0,30 & \ensuremath{-}0,26 & 0,09 & \textbf{\ensuremath{-}0,81} \\
-Existing densas (21) & 0,36 & 0,26 & 0,31 & 0,22 & \textbf{0,01} \\
-Large 300--600 (12) & \ensuremath{-}0,86 & \ensuremath{-}0,95 & \ensuremath{-}0,61 & \ensuremath{-}0,20 & \textbf{\ensuremath{-}1,01} \\
-Large 700--2.000 (15) & \textbf{\ensuremath{-}0,71} & \ensuremath{-}0,56 & \ensuremath{-}0,36 & \ensuremath{-}0,15 & \ensuremath{-}0,59 \\
+Existing esparsas (20) &  & 1,16 & 1,34 & 0,88 & 0,92 & 1,26 & \textbf{0,37} \\
+Existing densas (21) &  & 0,00 & 0,36 & 0,26 & 0,31 & 0,22 & \textbf{0,01} \\
+Large 300--600 (12) &  & 1,12 & 0,27 & 0,18 & 0,52 & 0,93 & \textbf{0,13} \\
+Large 700--2.000 (15) &  & 0,73 & \textbf{0,02} & 0,17 & 0,37 & 0,58 & 0,14 \\
 \midrule
-Média geral (68) & \ensuremath{-}0,15 & \ensuremath{-}0,30 & \ensuremath{-}0,17 & 0,03 & \textbf{\ensuremath{-}0,54} \\
+Média geral (69) &  & 0,70 & 0,56 & 0,41 & 0,55 & 0,76 & \textbf{0,17} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -466,28 +477,27 @@ Média geral (68) & \ensuremath{-}0,15 & \ensuremath{-}0,30 & \ensuremath{-}0,17
 Os subtotais evidenciam dois efeitos claros de estrutura das instâncias.
 Primeiro, nas instâncias esparsas de pequeno e médio porte
 (\textit{Existing} com densidades de 5\% a 20\%, e também em Arasbaran),
-a diversificação traz ganhos expressivos: o reativo obtém desvio médio de
-\(-1{,}07\%\) no melhor valor (vencendo ou empatando em 19 de 20 casos),
-contra \(+0{,}17\%\) do guloso. Já nas instâncias densas
-(\textit{Existing} de 30\% a 70\%), ocorrem muitos empates próximos da
-referência (como em \texttt{V0150\_d70}, com 147 folhas em 150 vértices),
-pois graus muito altos permitem cobrir o grafo com pouquíssimos vértices
-internos.
+a diversificação traz ganhos expressivos: o reativo fica, em média, a
+\(0{,}12\%\) do \textit{best} no melhor valor (vencendo ou empatando em 19
+de 20 casos), contra \(1{,}34\%\) do guloso. Já nas instâncias densas
+(\textit{Existing} de 30\% a 70\%), ocorrem muitos empates no
+\textit{best} (como em \texttt{V0150\_d70}, com 147 folhas em 150
+vértices), pois graus muito altos permitem cobrir o grafo com pouquíssimos
+vértices internos.
 
 Segundo, há uma inversão de desempenho com o aumento da escala: entre 300 e
-600 vértices o reativo vence ou empata em todas as 12 instâncias
-(\(-1{,}14\%\)), mas entre 700 e 2.000 vértices o guloso puro passa à
-frente, obtendo o melhor valor em 13 das 15 instâncias (\(-0{,}71\%\)
-contra \(-0{,}65\%\) do reativo). Isso ocorre porque o tamanho da LRC,
+600 vértices o reativo vence ou empata em todas as 12 instâncias (desvio
+médio de \(0{,}00\%\)), mas entre 700 e 2.000 vértices o guloso puro passa à
+frente, obtendo o melhor valor em 13 das 15 instâncias (\(0{,}02\%\) contra
+\(0{,}08\%\) do reativo). Isso ocorre porque o tamanho da LRC,
 \(\lceil\alpha|\mathrm{LC}|\rceil\), cresce linearmente com o número de
 candidatos: em grafos com mil ou mais vértices, mesmo \(\alpha=0{,}02\)
 inclui dezenas de candidatos na LRC e introduz ruído excessivo na seleção.
 
 A Tabela~\ref{tab:tempos} apresenta o tempo médio das dez execuções. Os
 tempos refletem tanto o orçamento de construções de cada configuração (1,
-30 e 300) quanto o crescimento do número de vértices e arestas. Em
-\texttt{V2000\_d20}, o guloso encontrou 1.984 folhas em 0,231~s, enquanto
-o reativo levou 72,599~s para alcançar 1.982 folhas.
+30 e 300) quanto o crescimento do número de vértices e arestas. Em \texttt{V2000\_d20}, o guloso encontrou 1.984 folhas em 0,242~s, enquanto
+o reativo levou 64,958~s para alcançar 1.982 folhas.
 
 \begin{table}[!htbp]
 \centering
@@ -500,18 +510,18 @@ Instância & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
 \cmidrule(lr){3-5}
  &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
 \midrule
-V0030\_d10 & \textbf{0,000011} & 0,000158 & 0,000150 & 0,000164 & 0,001452 \\
-V0070\_d05 & \textbf{0,000036} & 0,000619 & 0,000702 & 0,000730 & 0,006149 \\
-V0150\_d05 & \textbf{0,000087} & 0,001946 & 0,002192 & 0,002301 & 0,017418 \\
-V0150\_d70 & \textbf{0,000208} & 0,006675 & 0,006268 & 0,006830 & 0,045061 \\
-V0300\_d05 & \textbf{0,000249} & 0,006444 & 0,006745 & 0,006287 & 0,063055 \\
-V0500\_d20 & \textbf{0,001411} & 0,041298 & 0,039589 & 0,040681 & 0,406452 \\
-V0700\_d05 & \textbf{0,001058} & 0,027350 & 0,028131 & 0,028356 & 0,273899 \\
-V1000\_d05 & \textbf{0,002130} & 0,059278 & 0,061006 & 0,063173 & 0,627368 \\
-V2000\_d20 & \textbf{0,231049} & 7,205354 & 7,001874 & 6,822605 & 72,598876 \\
-Arasbaran & \textbf{0,001161} & 0,027979 & 0,026599 & 0,025874 & 0,272608 \\
+V0030\_d10 & \textbf{0,000006} & 0,000116 & 0,000122 & 0,000152 & 0,001195 \\
+V0070\_d05 & \textbf{0,000017} & 0,000382 & 0,000450 & 0,000549 & 0,005001 \\
+V0150\_d05 & \textbf{0,000068} & 0,001777 & 0,001958 & 0,002097 & 0,020176 \\
+V0150\_d70 & \textbf{0,000139} & 0,003940 & 0,004025 & 0,004048 & 0,040556 \\
+V0300\_d05 & \textbf{0,000192} & 0,005700 & 0,006000 & 0,006331 & 0,060513 \\
+V0500\_d20 & \textbf{0,001609} & 0,040000 & 0,040781 & 0,040992 & 0,411697 \\
+V0700\_d05 & \textbf{0,000923} & 0,025312 & 0,027710 & 0,028743 & 0,266242 \\
+V1000\_d05 & \textbf{0,002102} & 0,063475 & 0,063573 & 0,068847 & 0,644216 \\
+V2000\_d20 & \textbf{0,242125} & 7,102141 & 7,045300 & 7,092714 & 64,957692 \\
+Arasbaran & \textbf{0,000927} & 0,028939 & 0,028728 & 0,026935 & 0,278161 \\
 \midrule
-Média geral (69) & \textbf{0,005435} & 0,167369 & 0,161727 & 0,158562 & 1,609119 \\
+Média geral (69) & \textbf{0,005444} & 0,163541 & 0,159252 & 0,160836 & 1,480100 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -519,13 +529,18 @@ Média geral (69) & \textbf{0,005435} & 0,167369 & 0,161727 & 0,158562 & 1,60911
 \section{Uso de ferramentas de inteligência artificial}
 \label{secIA}
 
-ChatGPT, Codex e Antigravity foram usados para esclarecer dúvidas sobre C++
-e algoritmos de grafos, auxiliar na implementação de componentes de
-infraestrutura e revisar a redação do relatório. Todos os componentes foram
+ChatGPT, Codex, Antigravity e Claude foram usados para esclarecer dúvidas
+sobre C++ e algoritmos de grafos, auxiliar na implementação de componentes de
+infraestrutura e revisar a redação do relatório. Em particular, o Claude
+auxiliou na compreensão do guloso randomizado reativo, na revisão e correção
+do construtivo, na integração dos algoritmos ao programa principal, na
+implementação dos modos de experimentos e de consolidação das tabelas e na
+conferência dos resultados. Todos os componentes foram
 verificados por compilação, testes automatizados e execuções em instâncias
-pequenas. Os valores das tabelas foram conferidos com os CSVs gerados pelo
-script de consolidação, e uma checagem independente refez a verificação
-estrutural e a contagem de folhas a partir dos 3.450 arquivos de solução.
+pequenas. Os valores das tabelas foram conferidos com os CSVs gerados pelo modo de
+consolidação do próprio programa (\texttt{--consolidar}), e uma checagem
+independente refez a verificação estrutural e a contagem de folhas a partir
+dos 3.450 arquivos de solução.
 
 \section{Conclusões}
 \label{secConclusoes}
@@ -533,8 +548,9 @@ estrutural e a contagem de folhas a partir dos 3.450 arquivos de solução.
 Este trabalho modelou o problema da árvore geradora com máximo de folhas,
 implementou um construtivo guloso e suas variantes randomizada e reativa
 com verificador independente e avaliou 69 instâncias (3.450 execuções,
-todas válidas). No agregado, o reativo atingiu os menores desvios em
-relação ao MGA (\(-0{,}66\%\) no melhor e \(-0{,}54\%\) na média),
+todas válidas). No agregado, o reativo atingiu os menores desvios em relação à melhor
+solução conhecida (\(0{,}05\%\) no melhor e \(0{,}17\%\) na média, contra
+\(0{,}70\%\) da referência da literatura),
 destacando-se nas instâncias esparsas de pequeno e médio porte e em
 Arasbaran; o guloso teve o menor custo, empatou ou venceu em 42 das 69
 instâncias e superou as demais variantes na maioria dos grafos com
