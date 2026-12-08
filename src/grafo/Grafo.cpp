@@ -1,4 +1,3 @@
-// Responsável: P1
 #include "grafo/Grafo.h"
 #include <stdexcept>
 using namespace std;

@@ -1,25 +1,32 @@
-// Responsável: P1
+
 #include "grafo/Grafo.h"
 #include "io/LeitorInstancia.h"
 
 #include <cassert>
 #include <stdexcept>
 
-int main() {
+int main()
+{
     // 1. Construcao com numero de vertices invalido
     {
         bool rejeitouZero = false;
-        try {
+        try
+        {
             Grafo g(0);
-        } catch (const std::invalid_argument&) {
+        }
+        catch (const std::invalid_argument &)
+        {
             rejeitouZero = true;
         }
         assert(rejeitouZero);
 
         bool rejeitouNegativo = false;
-        try {
+        try
+        {
             Grafo g(-3);
-        } catch (const std::invalid_argument&) {
+        }
+        catch (const std::invalid_argument &)
+        {
             rejeitouNegativo = true;
         }
         assert(rejeitouNegativo);
@@ -42,7 +49,8 @@ int main() {
         assert(!g.existeAresta(0, 3));
 
         int contVizinhos0 = 0;
-        for (Node* atual = g.getVizinhos(0); atual != nullptr; atual = atual->proximo) {
+        for (Node *atual = g.getVizinhos(0); atual != nullptr; atual = atual->proximo)
+        {
             contVizinhos0++;
         }
         assert(contVizinhos0 == 2);
@@ -53,25 +61,34 @@ int main() {
         Grafo g(4);
 
         bool rejeitouLaco = false;
-        try {
+        try
+        {
             g.adicionarAresta(1, 1);
-        } catch (const std::invalid_argument&) {
+        }
+        catch (const std::invalid_argument &)
+        {
             rejeitouLaco = true;
         }
         assert(rejeitouLaco);
 
         bool rejeitouFora = false;
-        try {
+        try
+        {
             g.adicionarAresta(0, 4);
-        } catch (const std::invalid_argument&) {
+        }
+        catch (const std::invalid_argument &)
+        {
             rejeitouFora = true;
         }
         assert(rejeitouFora);
 
         bool rejeitouVizinho = false;
-        try {
+        try
+        {
             g.getVizinhos(-1);
-        } catch (const std::invalid_argument&) {
+        }
+        catch (const std::invalid_argument &)
+        {
             rejeitouVizinho = true;
         }
         assert(rejeitouVizinho);
@@ -103,7 +120,8 @@ int main() {
 
         bool visitado[5] = {false, false, false, false, false};
         p01.DFS(0, visitado);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 5; i++)
+        {
             assert(visitado[i]);
         }
     }
@@ -111,9 +129,12 @@ int main() {
     // 6. LeitorInstancia com arquivo inexistente
     {
         bool rejeitouArquivo = false;
-        try {
+        try
+        {
             LeitorInstancia::ler("instancias/pequenas/nao_existe.txt");
-        } catch (const std::runtime_error&) {
+        }
+        catch (const std::runtime_error &)
+        {
             rejeitouArquivo = true;
         }
         assert(rejeitouArquivo);

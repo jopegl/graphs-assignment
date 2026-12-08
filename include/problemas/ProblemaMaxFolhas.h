@@ -1,8 +1,6 @@
 #ifndef PROBLEMAS_PROBLEMAMAXFOLHAS_H
 #define PROBLEMAS_PROBLEMAMAXFOLHAS_H
 
-// Responsável: P4 (construtivo do tema A: árvore geradora com máximo de folhas)
-
 #include <string>
 
 #include "heuristicas/Problema.h"

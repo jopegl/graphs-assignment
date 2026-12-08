@@ -1,4 +1,4 @@
-// Responsável: P3
+
 #include "heuristicas/ListaCandidatos.h"
 #include "util/Aleatorio.h"
 

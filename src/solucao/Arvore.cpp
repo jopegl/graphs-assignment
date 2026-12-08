@@ -1,4 +1,4 @@
-// Responsável: P2
+
 #include "solucao/Arvore.h"
 #include <stdexcept>
 

@@ -3,25 +3,25 @@
 
 #include <iostream>
 
-// Responsável: P1
-
-struct Node{
+struct Node
+{
     int vertice;
-    Node* proximo;
+    Node *proximo;
 
-    Node(int vertice){
+    Node(int vertice)
+    {
         this->vertice = vertice;
         this->proximo = nullptr;
     }
-
 };
 
-class Grafo{
+class Grafo
+{
 
 private:
     int numVertices;
     int qtdArestas;
-    Node** listaAdjacente;
+    Node **listaAdjacente;
 
 public:
     Grafo(int numVertices);
@@ -29,7 +29,7 @@ public:
 
     bool existeAresta(int vertice1, int vertice2) const;
     void adicionarAresta(int vertice1, int vertice2);
-    Node* getVizinhos(int vertice) const;
+    Node *getVizinhos(int vertice) const;
 
     int getNumVertices() const;
     int numArestas() const;

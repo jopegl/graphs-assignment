@@ -1,4 +1,4 @@
-// Responsável: P2
+
 #include <iostream>
 #include "grafo/Grafo.h"
 #include "solucao/Arvore.h"

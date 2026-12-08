@@ -1,11 +1,6 @@
 #ifndef EXPERIMENTOS_EXECUCAO_H
 #define EXPERIMENTOS_EXECUCAO_H
 
-// Responsável: P4
-// Uma execução completa de um algoritmo em uma instância: roda o algoritmo,
-// mede o tempo, passa a solução no verificador, salva a árvore e grava uma
-// linha no CSV. Usada pelo main (uma execução) e pelos experimentos (várias).
-
 #include <cstdint>
 #include <filesystem>
 #include <optional>

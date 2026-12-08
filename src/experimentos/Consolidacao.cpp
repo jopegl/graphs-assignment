@@ -1,4 +1,3 @@
-// Responsável: P4
 #include "experimentos/Consolidacao.h"
 
 #include <algorithm>

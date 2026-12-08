@@ -1,4 +1,4 @@
-// Responsável: P1
+
 #include "io/LeitorInstancia.h"
 #include <filesystem>
 #include <fstream>
@@ -8,30 +8,31 @@
 
 using namespace std;
 
-namespace {
-
-bool lerProximaLinha(ifstream &arquivo, string &linha)
+namespace
 {
-    while (getline(arquivo, linha))
-    {
-        // Remove UTF-8 BOM (\xEF\xBB\xBF) caso o arquivo tenha sido salvo com ele
-        if (linha.size() >= 3 &&
-            static_cast<unsigned char>(linha[0]) == 0xEF &&
-            static_cast<unsigned char>(linha[1]) == 0xBB &&
-            static_cast<unsigned char>(linha[2]) == 0xBF)
-        {
-            linha.erase(0, 3);
-        }
 
-        size_t inicio = linha.find_first_not_of(" \t\r\n");
-        if (inicio == string::npos || linha[inicio] == '#')
+    bool lerProximaLinha(ifstream &arquivo, string &linha)
+    {
+        while (getline(arquivo, linha))
         {
-            continue;
+            // Remove UTF-8 BOM (\xEF\xBB\xBF) caso o arquivo tenha sido salvo com ele
+            if (linha.size() >= 3 &&
+                static_cast<unsigned char>(linha[0]) == 0xEF &&
+                static_cast<unsigned char>(linha[1]) == 0xBB &&
+                static_cast<unsigned char>(linha[2]) == 0xBF)
+            {
+                linha.erase(0, 3);
+            }
+
+            size_t inicio = linha.find_first_not_of(" \t\r\n");
+            if (inicio == string::npos || linha[inicio] == '#')
+            {
+                continue;
+            }
+            return true;
         }
-        return true;
+        return false;
     }
-    return false;
-}
 
 } // namespace
 

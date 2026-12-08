@@ -4,8 +4,7 @@
 #include "grafo/Grafo.h"
 #include "solucao/Arvore.h"
 #include "heuristicas/Problema.h"
-// Responsável: P2
-// TODO: declarar a classe GulosoRandomizado
+
 struct ResultadoRandomizado
 {
     Arvore melhorSolucao;

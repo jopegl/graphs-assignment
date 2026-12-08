@@ -1,8 +1,6 @@
 #ifndef SOLUCAO_VERIFICADOR_H
 #define SOLUCAO_VERIFICADOR_H
 
-// Responsável: P2
-// TODO: declarar a classe Verificador
 #include <string>
 #include <vector>
 #include "grafo/Grafo.h"

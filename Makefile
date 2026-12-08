@@ -1,4 +1,3 @@
-# Responsável: P3
 CXX      := g++
 CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -Iinclude
 

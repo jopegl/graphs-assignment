@@ -1,4 +1,4 @@
-// Responsável: P2
+
 #include "solucao/Verificador.h"
 
 ResultadoVerificacao Verificador::verificar(const Grafo &g, const Arvore &t, int valorReportado)

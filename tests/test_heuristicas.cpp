@@ -1,4 +1,4 @@
-// Responsável: P1, P2, P4
+
 #include <iostream>
 #include "grafo/Grafo.h"
 #include "heuristicas/Guloso.h"
