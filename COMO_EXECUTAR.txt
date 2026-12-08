@@ -49,20 +49,41 @@ Códigos de saída: 0 em caso de sucesso, 1 em erro geral (por exemplo,
 instância não encontrada), 2 em argumento inválido e 3 se a solução for
 reprovada pelo verificador.
 
-Experimentos e tabelas
+Experimentos
 
-    scripts/rodar_experimentos.sh
-    python3 scripts/consolidar.py
+    ./bin/arvore --experimentos
 
-O primeiro roda o guloso, o randomizado (um para cada alfa) e o reativo
-em todas as instâncias do conjunto padrão, com as sementes 1 a 10, e
-gera resultados/execucoes.csv. Os alfas e os demais parâmetros ficam no
-começo do script. Também é possível passar só algumas instâncias:
+Roda o guloso, o randomizado (uma vez para cada alfa) e o reativo em todas
+as instâncias do conjunto padrão, com as sementes 1 a 10, e gera
+resultados/execucoes.csv (o CSV anterior, se existir, é renomeado com a
+data e hora). O conjunto padrão tem as 41 instâncias de
+instancias/literatura/casos/Existing_Instances, o caso real de Arasbaran
+e as instâncias grandes de densidade 5%, 10% e 20%. Os alfas
+(0.02, 0.05 e 0.1), as sementes, as iterações (30 e 300), o bloco (30) e o
+delta (1) estão em include/experimentos/Experimentos.h. Também é possível
+passar só algumas instâncias:
 
-    scripts/rodar_experimentos.sh instancias/literatura/casos/Existing_Instances/V0030_d10.txt
+    ./bin/arvore --experimentos instancias/literatura/casos/Existing_Instances/V0030_d10.txt
 
-O segundo lê resultados/execucoes.csv e instancias/literatura/referencia.csv
+Tabelas
+
+    ./bin/arvore --consolidar
+
+Lê resultados/execucoes.csv e instancias/literatura/referencia.csv
 (coluna Max das Tabelas S1 e S2 do material suplementar do artigo de
-referência) e gera em resultados/tabelas/ os valores obtidos, os desvios
-percentuais em relação à literatura, os tempos médios e as linhas das
-tabelas em LaTeX. Ele usa apenas a biblioteca padrão do Python 3.
+referência) e gera em resultados/tabelas/ as tabelas do relatório, com as
+colunas da planilha da disciplina (Instância, best, Literatura, Guloso,
+Randomizado com cada alfa e Reativo):
+
+    valores_melhor.csv   melhor solução das 10 execuções de cada algoritmo
+    valores_media.csv    média das 10 execuções de cada algoritmo
+    desvio_melhor.csv    desvio percentual da melhor solução
+    desvio_media.csv     desvio percentual da média
+    tempo_medio.csv      tempo médio das 10 execuções (em segundos)
+    tabelas.tex          linhas de todas as tabelas em LaTeX
+
+best é a melhor solução conhecida da instância: o maior valor entre a
+literatura e as melhores soluções obtidas pelos algoritmos. O desvio de
+um valor z é (best - z) / best * 100, de modo que 0% indica que o valor é
+igual ao best. Só entram nas tabelas as execuções aprovadas pelo
+verificador.
