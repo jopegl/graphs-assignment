@@ -9,4 +9,3 @@ relatorio/*.toc
 .clangd
 compiler_flags.txt
 venv
-

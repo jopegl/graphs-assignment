@@ -1,0 +1,571 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage[portuguese,linesnumbered,ruled,vlined]{algorithm2e}
+\usepackage{hyperref}
+
+\geometry{a4paper,margin=2.5cm}
+\setlength{\parskip}{0.3\baselineskip}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black}
+\renewcommand{\algorithmcfname}{Algoritmo}
+\SetKwInOut{KwEntrada}{Entrada}
+\SetKwInOut{KwSaida}{Saída}
+\SetKw{KwRetorne}{retorne}
+
+\title{Universidade Federal de Juiz de Fora\\
+DCC059 -- Teoria dos Grafos\\[4.8cm]
+{\Huge\textbf{Árvore geradora com\\ máximo de folhas}}\\[3.8cm]}
+\author{%
+Carlos Roberto da Silva -- 202435016\\
+João Pedro Lemos Guadalupe -- 202435004\\
+João Vitor Almeida Queiroz -- 202435007\\
+Murilo Lacerda Dutra -- 202435023\\
+Theo Carvalho de Faria -- 202435037}
+\date{Dezembro de 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introdução}
+
+Dado um grafo conexo, é possível ligar todos os seus vértices sem formar
+ciclos de várias maneiras. Este trabalho procura uma árvore geradora que
+deixe o maior número possível de vértices nas extremidades. Uma aplicação
+desse problema é a definição da topologia de redes de sensores para a
+detecção de incêndios florestais \cite{hosseinmardi2023}.
+
+Foram implementados três algoritmos construtivos: guloso, guloso
+randomizado e guloso randomizado reativo. A avaliação compara o número de
+folhas e o tempo de execução em 69 instâncias da literatura. A
+Seção~\ref{secProblema} formaliza o problema em grafos, a
+Seção~\ref{secAlgoritmos} descreve os algoritmos propostos, a
+Seção~\ref{secResultados} apresenta o experimento computacional, a
+verificação da implementação e a análise dos resultados, a
+Seção~\ref{secIA} registra o uso de ferramentas de inteligência artificial
+e a Seção~\ref{secConclusoes} reúne as conclusões do trabalho.
+
+\section{Descrição do Problema}
+\label{secProblema}
+
+A entrada é um grafo simples, conexo e não direcionado \(G=(V,E)\).
+Uma solução viável é uma árvore geradora \(T=(V,E_T)\), com
+\(E_T\subseteq E\), conexa e acíclica. Assim, \(T\) contém todos os
+vértices de \(G\) e tem \(\lvert V\rvert-1\) arestas. Denotando por
+\(d_T(v)\) o grau de \(v\) em \(T\), o objetivo é
+\begin{equation}
+\max_T f(T), \qquad f(T)=\left|\{v\in V : d_T(v)=1\}\right|.
+\label{eq:objetivo}
+\end{equation}
+O grau que define uma folha é medido na árvore. Um vértice com vários
+vizinhos no grafo de entrada pode, portanto, ser folha da solução.
+O problema é NP-difícil \cite{hosseinmardi2023}.
+
+\section{Algoritmos Implementados}
+\label{secAlgoritmos}
+
+As três variantes usam o mesmo construtivo. A raiz é escolhida entre todos
+os vértices, ordenados por grau decrescente em \(G\). Depois de inseri-la
+na árvore, o construtivo a expande, ligando-a a todos os seus vizinhos que
+ainda estão fora da árvore. Em seguida, são candidatos apenas os vértices
+já cobertos com pelo menos um vizinho descoberto. A nota de cada candidato
+é o número desses vizinhos, e as notas são atualizadas após cada expansão.
+
+Seja \(\mathrm{LC}\) a lista de candidatos em ordem decrescente de nota,
+com empates resolvidos pela ordem dos rótulos. A lista restrita de candidatos
+(LRC) contém os primeiros \(\max\{1,\lceil\alpha|\mathrm{LC}|\rceil\}\)
+elementos, com sorteio uniforme entre eles. Com \(\alpha=0\), a LRC contém
+apenas o primeiro candidato. Cada aresta adicionada liga um vértice coberto
+a outro ainda fora da árvore, garantindo conectividade sem ciclos.
+
+\subsection{Algoritmo Guloso}
+
+O guloso corresponde ao Algoritmo~\ref{algGuloso} com \(\alpha=0\). Nas
+linhas~1 e~2, seleciona-se o vértice de maior grau em \(G\) como raiz,
+conectando-o a todos os seus vizinhos. Enquanto restarem vértices fora de
+\(T\) (linhas~3 a~5), o algoritmo monta \(\mathrm{LC}\) com os vértices já
+cobertos que possuem vizinhos fora da árvore, ordenados pela quantidade
+desses vizinhos, e expande o primeiro colocado.
+
+Adicionar vários vizinhos em uma mesma expansão faz com que todos comecem
+como folhas, embora expansões posteriores possam converter algumas delas em
+vértices internos. Por fazer apenas escolhas locais e determinísticas, o
+guloso não consegue desfazer uma decisão inicial ruim que reduza o ganho
+de folhas nos passos seguintes.
+
+\begin{algorithm}[H]
+\caption{Algoritmo construtivo (guloso quando \(\alpha=0\))}
+\label{algGuloso}
+\KwEntrada{Grafo \(G=(V,E)\) e parâmetro \(\alpha\)}
+\KwSaida{Árvore geradora \(T\)}
+Monte \(\mathrm{LC}\) com todos os vértices em ordem decrescente de grau em \(G\) e escolha a raiz na LRC\;
+Inicie \(T\) com a raiz e ligue-a a todos os seus vizinhos em \(G\)\;
+\While{existe vértice fora de \(T\)}{
+  Monte \(\mathrm{LC}\) com os vértices cobertos que têm vizinhos fora de \(T\), em ordem decrescente dessa quantidade\;
+  Escolha um candidato na LRC e ligue-o a todos os seus vizinhos fora de \(T\)\;
+}
+\KwRetorne{\(T\)}\;
+\end{algorithm}
+
+\subsection{Algoritmo Guloso Randomizado}
+
+Para contornar o determinismo local do guloso, o guloso randomizado
+(Algoritmo~\ref{algRandomizado}) fixa \(\alpha>0\) e executa \(I\)
+construções independentes (linhas~1 a~3). A cada iteração, a LRC permite
+testar outras raízes e sequências de expansão, retornando ao final a melhor
+árvore encontrada e a média das construções (linha~4). Quando a LRC possui
+apenas um elemento, a escolha permanece determinística.
+
+\begin{algorithm}[H]
+\caption{Guloso randomizado}
+\label{algRandomizado}
+\KwEntrada{Grafo \(G\), parâmetro \(\alpha\) e número \(I\) de iterações}
+\KwSaida{Melhor árvore e média dos valores das construções}
+\For{\(t=1,\ldots,I\)}{
+  Construa \(T_t\) pelo Algoritmo~\ref{algGuloso} com o \(\alpha\) fixado\;
+  Avalie \(f(T_t)\) e atualize a melhor árvore se houver melhora\;
+}
+\KwRetorne{a melhor árvore e \(\sum_{t=1}^{I} f(T_t)/I\)}\;
+\end{algorithm}
+
+\subsection{Algoritmo Guloso Randomizado Reativo}
+
+Uma limitação do randomizado é que um único \(\alpha\) fixo raramente é
+adequado para instâncias de tamanhos e densidades distintos: valores
+pequenos podem diversificar pouco em grafos pequenos ou esparsos, enquanto
+valores maiores podem diluir o critério guloso em grafos grandes. O
+Algoritmo~\ref{algReativo} trata isso mantendo um conjunto de valores
+\(\alpha_i\) com probabilidades inicialmente uniformes (linha~1), seguindo
+a abordagem reativa de Resende e Ribeiro \cite{resende}.
+
+A cada iteração (linhas~2 a~4), sorteia-se um \(\alpha_i\), constrói-se
+\(T_t\) pelo Algoritmo~\ref{algGuloso} e atualizam-se a média acumulada
+\(M_i\) de \(\alpha_i\) e o melhor valor \(F^*\) encontrado. A cada bloco
+de \(b\) iterações (linhas~5 e~6), calcula-se a nota
+\(q_i=(M_i/F^*)^\delta\) para cada \(\alpha_i\) já utilizado (e \(q_i=1\)
+caso ainda não tenha sido sorteado) e normalizam-se as probabilidades por
+\(q_i/\sum_j q_j\). Ao final (linha~7), retornam-se a melhor árvore, a
+média das construções e o \(\alpha\) que gerou a melhor solução.
+
+\begin{algorithm}[H]
+\caption{Guloso randomizado reativo}
+\label{algReativo}
+\KwEntrada{Grafo \(G\), valores de \(\alpha\), número \(I\) de iterações,
+tamanho de bloco \(b\) e expoente \(\delta\)}
+\KwSaida{Melhor árvore, média das construções e \(\alpha\) da melhor árvore}
+Inicialize as probabilidades de forma uniforme\;
+\For{\(t=1,\ldots,I\)}{
+  Sorteie um \(\alpha_i\) e construa \(T_t\) pelo Algoritmo~\ref{algGuloso}\;
+  Atualize a média \(M_i\) de \(\alpha_i\) e a melhor árvore \(F^*\)\;
+  \If{\(t\) é múltiplo de \(b\)}{
+    Calcule as notas \(q_i\) e normalize as probabilidades\;
+  }
+}
+\KwRetorne{a melhor árvore, a média das construções e o \(\alpha\) associado}\;
+\end{algorithm}
+
+\section{Experimentos computacionais}
+\label{secResultados}
+
+\subsection{Descrição das instâncias}
+
+Foram avaliadas 69 instâncias do conjunto publicado por Hosseinmardi e
+Farvaresh \cite{benchmarks}: todas as 41 da família
+\textit{Existing Instances}, 27 da família \textit{New Large Scale
+Instances} e o caso real da floresta de Arasbaran (Tabela~\ref{tab:instancias}).
+Nas instâncias grandes, foram selecionadas as densidades nominais de 5\%,
+10\% e 20\% para limitar o custo computacional das 300 construções por
+repetição do reativo; nas demais famílias, nenhuma instância foi descartada.
+
+\begin{table}[htbp]
+\centering
+\caption{Famílias de instâncias avaliadas.}
+\label{tab:instancias}
+\begin{tabular}{lrrr}
+\toprule
+Família & Quantidade & Vértices & Arestas\\
+\midrule
+Existing Instances & 41 & 30--200 & 44--13.930\\
+New Large Scale Instances & 27 & 300--2.000 & 2.243--399.800\\
+Arasbaran & 1 & 999 & 2.143\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ambiente computacional e parâmetros}
+
+O programa foi implementado em C++17 e compilado via \texttt{Makefile} com
+\texttt{g++}~13.3.0 e otimização \texttt{-O2}. Os experimentos foram
+executados em um notebook conectado à energia, com processador Intel Core~7
+150U (12 threads), 16~GB de RAM e sistema operacional Ubuntu~24.04.5~LTS,
+em execução sequencial (um processo por vez), totalizando cerca de 29
+minutos. Cada execução utiliza uma única instância do gerador Mersenne
+Twister de 32 bits (\texttt{std::mt19937}), inicializada com a semente
+informada por parâmetro (ou derivada do relógio quando omitida). O tempo
+registrado cobre apenas a heurística e suas avaliações internas; leitura,
+verificação e gravação ficam fora da medição.
+
+Cada uma das cinco configurações foi executada 10 vezes por instância, com
+sementes fixas de 1 a 10, totalizando 3.450 execuções. O guloso realiza uma
+construção por execução. O randomizado realiza 30 construções com \(\alpha\)
+fixo em \(0{,}02\), \(0{,}05\) ou \(0{,}10\), faixa escolhida para manter
+na LRC apenas uma pequena fração dos melhores candidatos sem degradar a
+qualidade nos grafos maiores. O reativo utiliza os mesmos três valores em
+conjunto, com 300 iterações, blocos de tamanho \(b=30\) e \(\delta=1\).
+
+\subsection{Verificação da implementação}
+
+O verificador independente confere o número de vértices, exige
+\(\lvert V\rvert-1\) arestas e valida se cada aresta pertence a \(G\) e não
+é laço. Em seguida, uma busca em profundidade detecta ciclos e confirma que
+todos os vértices são alcançáveis. Por fim, recalcula o número de folhas a
+partir das arestas da solução e compara o resultado com o valor informado
+pela heurística.
+
+Os testes automatizados de grafo, LRC, verificador e heurísticas passaram,
+cobrindo leitura e adjacência, limites de \(\alpha\), ordenação com empates,
+reprodutibilidade com a mesma semente e rejeição de soluções inválidas ou
+com contagem incorreta. Em particular, o verificador e os construtivos foram
+testados em instâncias pequenas com ótimo conhecido à mão: o ciclo \(C_4\),
+a estrela \(K_{1,4}\) (Figura~\ref{fig:c4k14}) e a instância \texttt{p01}
+(Figura~\ref{fig:p01}). Em \(C_4\), toda árvore geradora é um caminho de
+duas folhas; em \(K_{1,4}\), a única árvore geradora é a própria estrela,
+com quatro folhas.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={circle,draw,minimum size=6mm,inner sep=0pt}]
+% C4
+\node (c1) at (0,1) {1};
+\node (c2) at (1.2,1) {2};
+\node (c3) at (1.2,0) {3};
+\node (c4) at (0,0) {4};
+\draw[thick] (c4)--(c1)--(c2)--(c3);
+\draw[densely dashed,gray] (c3)--(c4);
+\node[draw=none,rectangle] at (0.6,-0.75) {\small \(C_4\) (ótimo: 2 folhas)};
+% K1,4
+\begin{scope}[xshift=4.8cm]
+\node (s1) at (1.0,0.5) {1};
+\node (s2) at (0,1.1) {2};
+\node (s3) at (2.0,1.1) {3};
+\node (s4) at (0,-0.1) {4};
+\node (s5) at (2.0,-0.1) {5};
+\draw[thick] (s1)--(s2) (s1)--(s3) (s1)--(s4) (s1)--(s5);
+\node[draw=none,rectangle] at (1.0,-0.75) {\small \(K_{1,4}\) (ótimo: 4 folhas)};
+\end{scope}
+\end{tikzpicture}
+\caption{Instâncias pequenas \(C_4\) e \(K_{1,4}\) com suas árvores geradoras
+ótimas em destaque; a aresta tracejada em \(C_4\) fica fora da árvore.}
+\label{fig:c4k14}
+\end{figure}
+
+A Figura~\ref{fig:p01} apresenta a instância \texttt{p01} e a árvore
+encontrada pelo guloso (com rótulos numerados a partir de 1). Como uma
+árvore de cinco vértices com quatro folhas exigiria um vértice de grau
+quatro e o grau máximo de \texttt{p01} é três, a árvore obtida, com três
+folhas (vértices 1, 4 e 5), é ótima. A Tabela~\ref{tab:passos} detalha a
+execução passo a passo do guloso nessa instância, onde \(v:n\) indica a
+nota \(n\) do candidato \(v\).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={circle,draw,minimum size=6mm,inner sep=0pt}]
+\foreach \x/\y/\v in {0/1/1,0/0/2,1.5/1/3,1.5/0/4,2.5/0.5/5}
+  \node (g\v) at (\x,\y) {\v};
+\draw (g1)--(g2)--(g4)--(g5)--(g3)--(g1) (g2)--(g3);
+\begin{scope}[xshift=5cm]
+\foreach \x/\y/\v in {0/1/1,0/0/2,1.5/1/3,1.5/0/4,2.5/0.5/5}
+  \node (t\v) at (\x,\y) {\v};
+\draw[densely dashed,gray] (t1)--(t3) (t4)--(t5);
+\draw[thick] (t1)--(t2)--(t4) (t2)--(t3)--(t5);
+\end{scope}
+\end{tikzpicture}
+\caption{Instância \texttt{p01} à esquerda e árvore gulosa à direita.
+O tracejado indica arestas da instância que ficaram fora da solução.}
+\label{fig:p01}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Passos do algoritmo guloso na instância \texttt{p01}.}
+\label{tab:passos}
+\begin{tabular}{clcl}
+\toprule
+Passo & Lista de candidatos e notas & Escolhido & Arestas adicionadas\\
+\midrule
+Raiz & \(2:3,\ 3:3,\ 1:2,\ 4:2,\ 5:2\) & 2 & \(2{-}1,\ 2{-}3,\ 2{-}4\)\\
+Expansão & \(3:1,\ 4:1\) & 3 & \(3{-}5\)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Antes da campanha completa, o fluxo de experimentos foi validado em
+\texttt{p01} com as cinco configurações e dez sementes: todas as 50
+execuções atingiram o ótimo de três folhas. Na campanha final, todas as
+3.450 soluções foram aprovadas pelo verificador interno e confirmadas por
+uma checagem independente dos arquivos salvos contra o CSV consolidado.
+
+\subsection{Resultados obtidos}
+\label{subSecResultados}
+
+Para manter o relatório dentro do limite de páginas, as tabelas detalham
+dez instâncias representativas de diferentes tamanhos e densidades, além
+do caso real de Arasbaran; as linhas de média (por grupo e geral) cobrem
+todas as instâncias com dados para a métrica. O negrito marca os melhores
+resultados entre os cinco algoritmos implementados em cada linha. Os dados
+completos das 69 instâncias estão nos
+\href{https://github.com/jopegl/graphs-assignment/tree/dbbb18c/resultados/tabelas}{CSVs do repositório}.
+
+A referência da literatura, denotada por MGA (\textit{Modified Genetic
+Algorithm}), corresponde à coluna \textit{Max} do algoritmo genético no
+material suplementar de Hosseinmardi et al.\ \cite{hosseinmardi2023}. Para
+Arasbaran não há referência comparável (indicada por traço). As
+Tabelas~\ref{tab:melhor} e~\ref{tab:media} apresentam, respectivamente, a
+melhor solução e a média das melhores soluções obtidas nas dez execuções.
+No conjunto completo de 69 instâncias, o reativo obteve o melhor resultado
+(incluindo empates) em 60 instâncias. Frente ao guloso, venceu em 27,
+empatou em 34 e ficou abaixo em oito. Em Arasbaran, alcançou 679 folhas,
+cinco a mais que o guloso.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Melhor número de folhas nas dez execuções (10 instâncias representativas e média das 69).}
+\label{tab:melhor}
+\begin{tabular}{lrrrrrr}
+\toprule
+Instância & MGA & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
+\cmidrule(lr){4-6}
+ &  &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
+\midrule
+V0030\_d10 & 15 & \textbf{15} & \textbf{15} & \textbf{15} & \textbf{15} & \textbf{15} \\
+V0070\_d05 & 42 & 40 & 40 & 40 & \textbf{42} & 41 \\
+V0150\_d05 & 119 & 119 & 123 & 123 & 122 & \textbf{124} \\
+V0150\_d70 & 147 & \textbf{147} & \textbf{147} & \textbf{147} & \textbf{147} & \textbf{147} \\
+V0300\_d05 & 262 & 265 & 268 & 267 & 265 & \textbf{269} \\
+V0500\_d20 & 485 & 487 & 487 & 487 & 486 & \textbf{488} \\
+V0700\_d05 & 651 & \textbf{661} & 660 & 658 & 654 & 660 \\
+V1000\_d05 & 945 & \textbf{957} & 955 & 952 & 950 & 956 \\
+V2000\_d20 & 1.980 & \textbf{1.984} & 1.983 & 1.982 & 1.981 & 1.982 \\
+Arasbaran & -- & 674 & 676 & 676 & 666 & \textbf{679} \\
+\midrule
+Média geral (69) & -- & 368,68 & 368,83 & 368,30 & 367,39 & \textbf{369,14} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Média dos melhores números de folhas nas dez execuções.}
+\label{tab:media}
+\begin{tabular}{lrrrrr}
+\toprule
+Instância & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
+\cmidrule(lr){3-5}
+ &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
+\midrule
+V0030\_d10 & \textbf{15,00} & \textbf{15,00} & \textbf{15,00} & \textbf{15,00} & \textbf{15,00} \\
+V0070\_d05 & 40,00 & 40,00 & 39,70 & 40,40 & \textbf{40,50} \\
+V0150\_d05 & 119,00 & 122,90 & 122,10 & 120,80 & \textbf{123,20} \\
+V0150\_d70 & \textbf{147,00} & \textbf{147,00} & \textbf{147,00} & \textbf{147,00} & \textbf{147,00} \\
+V0300\_d05 & 265,00 & 267,80 & 266,30 & 263,80 & \textbf{268,10} \\
+V0500\_d20 & 487,00 & 487,00 & 486,10 & 486,00 & \textbf{487,30} \\
+V0700\_d05 & \textbf{661,00} & 659,30 & 656,70 & 653,90 & 659,40 \\
+V1000\_d05 & \textbf{957,00} & 954,30 & 951,30 & 948,40 & 955,00 \\
+V2000\_d20 & \textbf{1.984,00} & 1.982,10 & 1.981,20 & 1.980,40 & 1.982,00 \\
+Arasbaran & 674,00 & 673,80 & 670,40 & 661,20 & \textbf{676,00} \\
+\midrule
+Média geral (69) & 368,68 & 368,58 & 367,80 & 366,80 & \textbf{368,84} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O desvio percentual de um valor \(z\) em relação à referência é definido por
+\(100(F_{\mathrm{MGA}}-z)/F_{\mathrm{MGA}}\), de modo que valores
+negativos indicam mais folhas do que o MGA. As
+Tabelas~\ref{tab:desvio-melhor} e~\ref{tab:desvio-media} reúnem os desvios
+da melhor solução e da média sobre as 68 instâncias com referência,
+incluindo subtotais por faixa de tamanho e densidade. Considerando a melhor
+árvore entre as cinco configurações, 40 instâncias superaram o MGA e 28 o
+igualaram. No geral, o reativo atingiu os menores desvios médios
+(\(-0{,}66\%\) no melhor e \(-0{,}54\%\) na média), seguido pelo randomizado
+com \(\alpha=0{,}02\).
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Desvio percentual da melhor solução em relação ao MGA (negativo indica melhora).}
+\label{tab:desvio-melhor}
+\begin{tabular}{lrrrrr}
+\toprule
+Instância / Grupo & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
+\cmidrule(lr){3-5}
+ &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
+\midrule
+V0030\_d10 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0070\_d05 & 4,76 & 4,76 & 4,76 & \textbf{0,00} & 2,38 \\
+V0150\_d05 & 0,00 & \ensuremath{-}3,36 & \ensuremath{-}3,36 & \ensuremath{-}2,52 & \textbf{\ensuremath{-}4,20} \\
+V0150\_d70 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0300\_d05 & \ensuremath{-}1,15 & \ensuremath{-}2,29 & \ensuremath{-}1,91 & \ensuremath{-}1,15 & \textbf{\ensuremath{-}2,67} \\
+V0500\_d20 & \ensuremath{-}0,41 & \ensuremath{-}0,41 & \ensuremath{-}0,41 & \ensuremath{-}0,21 & \textbf{\ensuremath{-}0,62} \\
+V0700\_d05 & \textbf{\ensuremath{-}1,54} & \ensuremath{-}1,38 & \ensuremath{-}1,08 & \ensuremath{-}0,46 & \ensuremath{-}1,38 \\
+V1000\_d05 & \textbf{\ensuremath{-}1,27} & \ensuremath{-}1,06 & \ensuremath{-}0,74 & \ensuremath{-}0,53 & \ensuremath{-}1,16 \\
+V2000\_d20 & \textbf{\ensuremath{-}0,20} & \ensuremath{-}0,15 & \ensuremath{-}0,10 & \ensuremath{-}0,05 & \ensuremath{-}0,10 \\
+Arasbaran & -- & -- & -- & -- & -- \\
+\midrule
+Existing esparsas (20) & 0,17 & \ensuremath{-}0,47 & \ensuremath{-}0,69 & \ensuremath{-}0,73 & \textbf{\ensuremath{-}1,07} \\
+Existing densas (21) & 0,36 & 0,25 & 0,25 & 0,03 & \textbf{0,00} \\
+Large 300--600 (12) & \ensuremath{-}0,86 & \ensuremath{-}1,03 & \ensuremath{-}0,76 & \ensuremath{-}0,37 & \textbf{\ensuremath{-}1,14} \\
+Large 700--2.000 (15) & \textbf{\ensuremath{-}0,71} & \ensuremath{-}0,61 & \ensuremath{-}0,44 & \ensuremath{-}0,21 & \ensuremath{-}0,65 \\
+\midrule
+Média geral (68) & \ensuremath{-}0,15 & \ensuremath{-}0,38 & \ensuremath{-}0,36 & \ensuremath{-}0,32 & \textbf{\ensuremath{-}0,66} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Desvio percentual da média em relação ao MGA (negativo indica melhora).}
+\label{tab:desvio-media}
+\begin{tabular}{lrrrrr}
+\toprule
+Instância / Grupo & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
+\cmidrule(lr){3-5}
+ &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
+\midrule
+V0030\_d10 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0070\_d05 & 4,76 & 4,76 & 5,48 & 3,81 & \textbf{3,57} \\
+V0150\_d05 & 0,00 & \ensuremath{-}3,28 & \ensuremath{-}2,61 & \ensuremath{-}1,51 & \textbf{\ensuremath{-}3,53} \\
+V0150\_d70 & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+V0300\_d05 & \ensuremath{-}1,15 & \ensuremath{-}2,21 & \ensuremath{-}1,64 & \ensuremath{-}0,69 & \textbf{\ensuremath{-}2,33} \\
+V0500\_d20 & \ensuremath{-}0,41 & \ensuremath{-}0,41 & \ensuremath{-}0,23 & \ensuremath{-}0,21 & \textbf{\ensuremath{-}0,47} \\
+V0700\_d05 & \textbf{\ensuremath{-}1,54} & \ensuremath{-}1,27 & \ensuremath{-}0,88 & \ensuremath{-}0,45 & \ensuremath{-}1,29 \\
+V1000\_d05 & \textbf{\ensuremath{-}1,27} & \ensuremath{-}0,98 & \ensuremath{-}0,67 & \ensuremath{-}0,36 & \ensuremath{-}1,06 \\
+V2000\_d20 & \textbf{\ensuremath{-}0,20} & \ensuremath{-}0,11 & \ensuremath{-}0,06 & \ensuremath{-}0,02 & \ensuremath{-}0,10 \\
+Arasbaran & -- & -- & -- & -- & -- \\
+\midrule
+Existing esparsas (20) & 0,17 & \ensuremath{-}0,30 & \ensuremath{-}0,26 & 0,09 & \textbf{\ensuremath{-}0,81} \\
+Existing densas (21) & 0,36 & 0,26 & 0,31 & 0,22 & \textbf{0,01} \\
+Large 300--600 (12) & \ensuremath{-}0,86 & \ensuremath{-}0,95 & \ensuremath{-}0,61 & \ensuremath{-}0,20 & \textbf{\ensuremath{-}1,01} \\
+Large 700--2.000 (15) & \textbf{\ensuremath{-}0,71} & \ensuremath{-}0,56 & \ensuremath{-}0,36 & \ensuremath{-}0,15 & \ensuremath{-}0,59 \\
+\midrule
+Média geral (68) & \ensuremath{-}0,15 & \ensuremath{-}0,30 & \ensuremath{-}0,17 & 0,03 & \textbf{\ensuremath{-}0,54} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os subtotais evidenciam dois efeitos claros de estrutura das instâncias.
+Primeiro, nas instâncias esparsas de pequeno e médio porte
+(\textit{Existing} com densidades de 5\% a 20\%, e também em Arasbaran),
+a diversificação traz ganhos expressivos: o reativo obtém desvio médio de
+\(-1{,}07\%\) no melhor valor (vencendo ou empatando em 19 de 20 casos),
+contra \(+0{,}17\%\) do guloso. Já nas instâncias densas
+(\textit{Existing} de 30\% a 70\%), ocorrem muitos empates próximos da
+referência (como em \texttt{V0150\_d70}, com 147 folhas em 150 vértices),
+pois graus muito altos permitem cobrir o grafo com pouquíssimos vértices
+internos.
+
+Segundo, há uma inversão de desempenho com o aumento da escala: entre 300 e
+600 vértices o reativo vence ou empata em todas as 12 instâncias
+(\(-1{,}14\%\)), mas entre 700 e 2.000 vértices o guloso puro passa à
+frente, obtendo o melhor valor em 13 das 15 instâncias (\(-0{,}71\%\)
+contra \(-0{,}65\%\) do reativo). Isso ocorre porque o tamanho da LRC,
+\(\lceil\alpha|\mathrm{LC}|\rceil\), cresce linearmente com o número de
+candidatos: em grafos com mil ou mais vértices, mesmo \(\alpha=0{,}02\)
+inclui dezenas de candidatos na LRC e introduz ruído excessivo na seleção.
+
+A Tabela~\ref{tab:tempos} apresenta o tempo médio das dez execuções. Os
+tempos refletem tanto o orçamento de construções de cada configuração (1,
+30 e 300) quanto o crescimento do número de vértices e arestas. Em
+\texttt{V2000\_d20}, o guloso encontrou 1.984 folhas em 0,231~s, enquanto
+o reativo levou 72,599~s para alcançar 1.982 folhas.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Tempo médio de execução em segundos.}
+\label{tab:tempos}
+\begin{tabular}{lrrrrr}
+\toprule
+Instância & Guloso & \multicolumn{3}{c}{Guloso randomizado} & Reativo \\
+\cmidrule(lr){3-5}
+ &  & \(0{,}02\) & \(0{,}05\) & \(0{,}10\) & \\
+\midrule
+V0030\_d10 & \textbf{0,000011} & 0,000158 & 0,000150 & 0,000164 & 0,001452 \\
+V0070\_d05 & \textbf{0,000036} & 0,000619 & 0,000702 & 0,000730 & 0,006149 \\
+V0150\_d05 & \textbf{0,000087} & 0,001946 & 0,002192 & 0,002301 & 0,017418 \\
+V0150\_d70 & \textbf{0,000208} & 0,006675 & 0,006268 & 0,006830 & 0,045061 \\
+V0300\_d05 & \textbf{0,000249} & 0,006444 & 0,006745 & 0,006287 & 0,063055 \\
+V0500\_d20 & \textbf{0,001411} & 0,041298 & 0,039589 & 0,040681 & 0,406452 \\
+V0700\_d05 & \textbf{0,001058} & 0,027350 & 0,028131 & 0,028356 & 0,273899 \\
+V1000\_d05 & \textbf{0,002130} & 0,059278 & 0,061006 & 0,063173 & 0,627368 \\
+V2000\_d20 & \textbf{0,231049} & 7,205354 & 7,001874 & 6,822605 & 72,598876 \\
+Arasbaran & \textbf{0,001161} & 0,027979 & 0,026599 & 0,025874 & 0,272608 \\
+\midrule
+Média geral (69) & \textbf{0,005435} & 0,167369 & 0,161727 & 0,158562 & 1,609119 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Uso de ferramentas de inteligência artificial}
+\label{secIA}
+
+ChatGPT, Codex e Antigravity foram usados para esclarecer dúvidas sobre C++
+e algoritmos de grafos, auxiliar na implementação de componentes de
+infraestrutura e revisar a redação do relatório. Todos os componentes foram
+verificados por compilação, testes automatizados e execuções em instâncias
+pequenas. Os valores das tabelas foram conferidos com os CSVs gerados pelo
+script de consolidação, e uma checagem independente refez a verificação
+estrutural e a contagem de folhas a partir dos 3.450 arquivos de solução.
+
+\section{Conclusões}
+\label{secConclusoes}
+
+Este trabalho modelou o problema da árvore geradora com máximo de folhas,
+implementou um construtivo guloso e suas variantes randomizada e reativa
+com verificador independente e avaliou 69 instâncias (3.450 execuções,
+todas válidas). No agregado, o reativo atingiu os menores desvios em
+relação ao MGA (\(-0{,}66\%\) no melhor e \(-0{,}54\%\) na média),
+destacando-se nas instâncias esparsas de pequeno e médio porte e em
+Arasbaran; o guloso teve o menor custo, empatou ou venceu em 42 das 69
+instâncias e superou as demais variantes na maioria dos grafos com
+\(n \ge 700\).
+
+As principais dificuldades foram calibrar \(\alpha\) para escalas distintas
+e lidar com o custo das instâncias grandes densas nas 300 iterações do
+reativo. Como trabalhos futuros, sugere-se comparar os algoritmos sob o
+mesmo orçamento de tempo ou de construções, testar LRC limitada por
+qualidade ou por tamanho máximo fixo em grafos grandes e ampliar a amostra
+de instâncias grandes densas.
+
+\begin{thebibliography}{9}
+\bibitem{hosseinmardi2023}
+A.\,M. Hosseinmardi, H. Farvaresh e I. Nakhai Kamalabadi.
+A new formulation and algorithm for the maximum leaf spanning tree
+problem with an application in the forest fire detection.
+\textit{Engineering Optimization}, 55(7), 1226--1242, 2023.
+\href{https://doi.org/10.1080/0305215X.2022.2067151}{DOI 10.1080/0305215X.2022.2067151}.
+
+\bibitem{benchmarks}
+A.\,M. Hosseinmardi e H. Farvaresh.
+\textit{Maximum Leaf Spanning Tree Problem Benchmarks}.
+Mendeley Data, versão 1, 2021.
+\href{https://doi.org/10.17632/w98s4tvfn8.1}{DOI 10.17632/w98s4tvfn8.1}.
+
+\bibitem{resende}
+M.\,G.\,C. Resende e C.\,C. Ribeiro.
+Greedy randomized adaptive search procedures.
+Em F. Glover e G.\,A. Kochenberger, orgs.,
+\textit{Handbook of Metaheuristics}, 219--249. Springer, 2003.
+\href{https://doi.org/10.1007/0-306-48056-5_8}{DOI 10.1007/0-306-48056-5\_8}.
+\end{thebibliography}
+\end{document}
