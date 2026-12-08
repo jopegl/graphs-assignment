@@ -17,6 +17,7 @@ using namespace std;
 
 namespace
 {
+
     struct Coluna
     {
         int ordem;   // 0 = guloso, 1 = randomizado, 2 = reativo
@@ -106,7 +107,6 @@ namespace
         return s.str();
     }
 
-    // Número com 'casas' decimais e vírgula (padrão da planilha); vazio se não houver valor
     string numero(optional<double> x, int casas, char separadorDecimal)
     {
         if (!x)
@@ -117,6 +117,14 @@ namespace
         if (separadorDecimal != '.')
             replace(texto.begin(), texto.end(), '.', separadorDecimal);
         return texto;
+    }
+
+    string celulaDesvio(optional<double> x, bool negrito)
+    {
+        if (!x)
+            return "";
+        const string texto = numero(x, 2, ',') + " \\%";
+        return (negrito || fabs(*x) < 1e-9) ? "\\textbf{" + texto + "}" : texto;
     }
 
     double desvio(int best, double z)
@@ -136,7 +144,7 @@ namespace
         }
         return saida;
     }
-} // namespace
+}
 
 int Consolidacao::gerar(const ConfigConsolidacao &config)
 {
@@ -235,7 +243,6 @@ int Consolidacao::gerar(const ConfigConsolidacao &config)
     }
 
     // ---------- desvios e médias por coluna ----------
-    // dev[tabela][linha][coluna]; coluna 0 = Literatura, 1.. = algoritmos
     auto calcularDesvios = [&](bool usarMedia)
     {
         vector<vector<optional<double>>> dev;
@@ -275,6 +282,7 @@ int Consolidacao::gerar(const ConfigConsolidacao &config)
     const auto medDevMelhor = mediaColunas(devMelhor);
     const auto medDevMedia = mediaColunas(devMedia);
 
+    // ---------- arquivos CSV (abrem na planilha) ----------
     filesystem::create_directories(config.pastaSaida);
     string cab = "instancia,best,literatura";
     for (const Coluna &col : colunas)
@@ -349,9 +357,14 @@ int Consolidacao::gerar(const ConfigConsolidacao &config)
             << (usarMedia ? "media das 10 execucoes" : "melhor solucao das 10 execucoes") << '\n';
         for (const Linha &l : linhas)
         {
-            vector<string> cel{l.literatura ? to_string(*l.literatura) : ""};
+            auto negritoSeBest = [&](optional<double> v, int casas)
+            {
+                const string t = numero(v, casas, ',');
+                return (v && fabs(*v - l.best) < 1e-9) ? "\\textbf{" + t + "}" : t;
+            };
+            vector<string> cel{l.literatura ? negritoSeBest(double(*l.literatura), 0) : ""};
             for (size_t j = 0; j < colunas.size(); j++)
-                cel.push_back(numero(usarMedia ? l.media[j] : l.melhor[j], usarMedia ? 1 : 0, ','));
+                cel.push_back(negritoSeBest(usarMedia ? l.media[j] : l.melhor[j], usarMedia ? 1 : 0));
             linhaTex(l.instancia, to_string(l.best), cel);
         }
     }
@@ -365,14 +378,14 @@ int Consolidacao::gerar(const ConfigConsolidacao &config)
         {
             vector<string> cel;
             for (const auto &x : dev[i])
-                cel.push_back(numero(x, 2, ','));
+                cel.push_back(celulaDesvio(x, false));
             linhaTex(linhas[i].instancia, to_string(linhas[i].best), cel);
         }
         tex << "\\hline\n";
         vector<string> cel;
         for (const auto &x : med)
-            cel.push_back(numero(x, 2, ','));
-        linhaTex("\\textbf{Media}", "", cel);
+            cel.push_back(celulaDesvio(x, true));
+        linhaTex("\\textbf{Média}", "", cel);
     }
     tex << "\n% Tabela 4: tempo medio (s) das 10 execucoes (sem as colunas best e Literatura)\n";
     for (const Linha &l : linhas)
@@ -383,6 +396,7 @@ int Consolidacao::gerar(const ConfigConsolidacao &config)
         tex << " \\\\\n";
     }
 
+    // ---------- resumo na tela ----------
     if (inviaveis > 0)
         cout << "AVISO: " << inviaveis << " execucoes reprovadas pelo verificador foram descartadas\n";
     int semRef = 0;
